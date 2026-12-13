@@ -391,7 +391,7 @@ const SKM={};SK.forEach(s=>SKM[s.id]=s);
 const skEl=sk=>sk.el||(sk.br&&SPC[sk.br].el)||CL[sk.c==='*'?S.cls:sk.c].sel;
 const skRar=sk=>sk.rar!=null?sk.rar:sk.br?(sk.pas?3:sk.req>=16?4:2):(sk.pas?1:0);
 const mySk=s=>s.c===S.cls||s.c==='*';
-const isUnl=s=>skRar(s)<2||!!s.sig||!!(s.adv&&(S.adv||0)>=s.adv)||!!(s.ms&&S.lvl>=s.ms)||!!(s.ult&&S.lvl>=10)||!!(S.unl&&S.unl[s.id]);
+const isUnl=s=>skRar(s)<2||!!s.sig||!!(s.adv&&(S.adv||0)>=s.adv&&(s.vv||'a')===advV(s.adv))||!!(s.ms&&S.lvl>=s.ms)||!!(s.ult&&S.lvl>=10)||!!(s.tal&&S.tal&&S.tal[s.tal])||!!(S.unl&&S.unl[s.id]);
 const PASN={strP:'Сила',agiP:'Ловкость',intP:'Интеллект',vitP:'Выносливость',skP:'Сила способностей',hpP:'Здоровье',defP:'Броня',resP:'Маг. защита',atkP:'Атака',mpP:'Мана',crit:'Шанс крита',cdmg:'Сила крита',dbl:'Двойной удар',dodge:'Уклонение',vamp:'Вампиризм',regen:'Регенерация здоровья за ход',pierce:'Пробивание защиты врага',dropP:'Шанс добычи',goldP:'Золото',expP:'Опыт',rarP:'Шанс редких вещей',potP:'Сила зелий'};
 const FLAG={firstCrit:'первый удар в каждом бою — гарантированный крит',undying:'раз за бой переживает смертельный удар и восстанавливает 20% здоровья',luck:'15% шанс на лишний предмет в любой победе и +1 предмет с боссов'};
 
@@ -932,9 +932,9 @@ const ADVSK2={
  wlk:[{n:'Корона бездны',pas:{skP:6,vamp:1.5}},{n:'Врата преисподней',mp:62,cd:8,m:[4.2,.36],el:'dark',dot:[.4,.06,3],dn:'Пламя бездны'}]};
 ADVSK.war=ADVSK.war.slice(0,2);
 for(const c in ADVSK){[[ADVSK[c],1,35],[ADVSK2[c],2,75]].forEach(([arr,lv,rq])=>arr.forEach((s,j)=>{const o={id:'A'+c+lv+(s.pas?'p':'a'),c,br:0,req:rq,adv:lv,rar:s.pas?3:4,...s};SK.push(o);SKM[o.id]=o}))}
-const clsName=(cls,adv)=>adv?ADVN[cls][adv-1]:CL[cls].n;
+const clsName=(cls,adv,v)=>adv?varName(cls,adv,v||'a'):CL[cls].n;
 const ADVB={1:{strP:5,agiP:5,intP:5,vitP:5},2:{strP:10,agiP:10,intP:10,vitP:10,atkP:5,hpP:5}};
-function advTrial(lv){const tier=lv===1?2:3,L=Math.min(MAXL,lv===1?37:78),M=mkM(`Наставник: ${ADVN[S.cls][lv-1]}`,2,L,[['Испытание силы','heavy',.2],['Испытание воли','stun',.1],['Испытание духа','wound',.12],['Последний урок','enrage']],-1,lv===1?.9:1.1,'hum');M.adv=lv;return M}
+function advTrial(lv,v){const tier=lv===1?2:3,L=Math.min(MAXL,lv===1?37:78),M=mkM(`Наставник: ${varName(S.cls,lv,v||'a')}`,2,L,[['Испытание силы','heavy',.2],['Испытание воли','stun',.1],['Испытание духа','wound',.12],['Последний урок','enrage']],-1,lv===1?.9:1.1,'hum');M.adv=lv;return M}
 
 /* ===== ОБЕТЫ ХРАМА (усиление благословений) ===== */
 const VOWS={b1:{n:'Обет ярости',d:'Победить врагов',c:()=>S.kills,q:r=>250*r},b2:{n:'Обет камня',d:'Принести руду своего уровня (сумка и хранилище)',bring:r=>['ore',Math.min(4,r-1),30*r]},b3:{n:'Обет зоркости',d:'Победить чемпионов ★',c:()=>S.cnt.champ||0,q:r=>4*r},b4:{n:'Обет ветра',d:'Подняться на этажи Башни испытаний (лучший этаж)',abs:1,c:()=>S.tower,q:r=>10*r},b5:{n:'Обет двойной ярости',d:'Победить боссов',c:()=>S.bosses||0,q:r=>8*r},b6:{n:'Обет жизни',d:'Принести рыбу (сумка и хранилище)',bring:r=>['fish',Math.min(4,r-1),25*r]},b7:{n:'Обет духов',d:'Пройти подземелья',c:()=>sum(S.st.dung),q:r=>4*r}};
@@ -1136,7 +1136,7 @@ function giftM(to,tab){const f=ON.fdocs.find(z=>z.uid===to);tab=tab||UI.gtab||'g
  if(tab==='r'){const res=[];for(const [k] of RKINDS)RBAG[k]().forEach((q,i)=>{if(q>0)res.push([k,i,q])});body=`<p class="sub">Ресурсы из сумки. Нажмите, чтобы выбрать количество.</p><div class="rgrid">${res.map(([k,i,q])=>`<button class="rcell" data-a="gres" data-x="${to}|${k}|${i}"><span class="ri">${RIC[k](i)}</span><span class="rn">${esc(RKINDS.find(z=>z[0]===k)[2]()[i])}</span><span class="rq">${q}</span></button>`).join('')||'<p class="sub">В сумке нет ресурсов. Перенесите их из хранилища дома.</p>'}</div>`}
  if(tab==='i')body=`<p class="sub">Вещи из сумки (надетые не отдаются). Нажмите на вещь, чтобы подарить.</p><div class="bag">${S.inv.map(it=>`<button class="cell" data-a="gitem" data-x="${to}|${it.id}">${tile(it)}</button>`).join('')||'<p class="sub">Сумка пуста.</p>'}</div>`;
  if(tab==='c')body=`<div class="skl">${Object.keys(ITN).filter(k=>(S.it[k]||0)>0).map(k=>`<div class="slot"><span>${ITN[k]} ×${S.it[k]}</span><span class="row"><button class="btn" data-a="gsend" data-x="${to}|c|${k}|1">1</button><button class="btn" data-a="gsend" data-x="${to}|c|${k}|${S.it[k]}">Все</button></span></div>`).join('')||'<p class="sub">Нет зелий и свитков.</p>'}</div>`;
- showM(`<h3>Подарок для ${esc(f?f.nick:'друга')}</h3><p class="sub">Подарок уходит сразу, отменить нельзя.</p>${tabs}${body}<button class="btn wide" data-a="close" style="margin-top:8px">Готово</button>`)}
+ showM(`<h3>Подарок для ${esc(f?f.nick:'друга')}</h3><p class="sub">Подарок уходит сразу, отменить нельзя. С золота берётся сбор 5%.</p>${tabs}${body}<button class="btn wide" data-a="close" style="margin-top:8px">Готово</button>`)}
 async function sendGift(to,m,undo,label){m.to=to;m.from=ON.user.uid;m.nick=ON.me.nick;m.type='gift';m.t=ON.F.serverTimestamp();try{await ON.F.addDoc(Cn('inbox'),m);save();toast('Подарок отправлен: '+label);giftM(to)}catch(e){undo();save();toast('Не отправлено: '+FBERR(e))}}
 Object.assign(OH,{
  pmopen:x=>{closeM();UI.pmTo=x;UI.ont='pm';go('online')},
@@ -1146,7 +1146,7 @@ Object.assign(OH,{
  gres:x=>{const [to,k,i]=x.split('|'),q=RBAG[k]()[+i]||0;if(!q)return;const nm=RKINDS.find(z=>z[0]===k)[2]()[+i];showM(`<h3>${esc(nm)}</h3><p>В сумке: ${q}. Сколько подарить?</p><div class="row">${[1,10].filter(n=>n<q).map(n=>`<button class="btn" data-a="gsend" data-x="${to}|r|${k}|${i}|${n}">${n}</button>`).join('')}<button class="btn pri" data-a="gsend" data-x="${to}|r|${k}|${i}|${q}">Все (${q})</button></div><button class="btn wide" data-a="gtab" data-x="${to}|r">Назад</button>`)},
  gitem:x=>{const [to,id]=x.split('|'),it=S.inv.find(z=>z.id===+id);if(!it)return;showM(itemRO(it)+`<p>Подарить эту вещь?</p><div class="row"><button class="btn pri" data-a="gsend" data-x="${to}|i|${id}">Подарить</button><button class="btn" data-a="gtab" data-x="${to}|i">Назад</button></div>`)},
  gsend:async x=>{const [to,k,a,b,c]=x.split('|');if(!ON.user)return;
-  if(k==='g'){let g=a==='x'?Math.floor(+(($('#ggold')||{}).value||0)):+a;if(!(g>0)||S.gold<g){toast('Недостаточно золота');return}S.gold-=g;await sendGift(to,{gold:g},()=>{S.gold+=g},`${g} золота`);return}
+  if(k==='g'){let g=a==='x'?Math.floor(+(($('#ggold')||{}).value||0)):+a;if(!(g>0)||S.gold<g){toast('Недостаточно золота');return}S.gold-=g;const gn=Math.floor(g*.95);await sendGift(to,{gold:gn},()=>{S.gold+=g},`${g} золота (другу дойдёт ${gn}, сбор 5%)`);return}
   if(k==='r'){const i=+b,bag=RBAG[a](),q=Math.min(+c||0,bag[i]||0);if(!q)return;bag[i]-=q;await sendGift(to,{res:{k:a,i,q}},()=>{bag[i]+=q},`${RKINDS.find(z=>z[0]===a)[2]()[i]} ×${q}`);return}
   if(k==='i'){const ix=S.inv.findIndex(z=>z.id===+a);if(ix<0)return;const it=S.inv.splice(ix,1)[0];await sendGift(to,{item:slimIt(it)},()=>{S.inv.push(it)},iname(it));return}
   if(k==='c'){const q=Math.min(+b||0,S.it[a]||0);if(!q)return;S.it[a]-=q;await sendGift(to,{cons:{k:a,q}},()=>{S.it[a]+=q},`${ITN[a]} ×${q}`)}},
@@ -1259,9 +1259,9 @@ const BGC={};
 function botProf(b){const key=b.n+':'+b.lvl;if(!BGC[key])BGC[key]=genGear(b.cls,b.lvl,b.lvl>60?2:b.lvl>25?1:0);const gear=BGC[key];return {n:b.n,tag:'<span class="tag">ИИ</span>',cls:b.cls,adv:b.adv||0,lvl:b.lvl,look:b.look,st:statsFor(b.cls,b.lvl,gear),gear,where:b.on?`${b.act} · ${LOCS[b.loc].n}`:'не в сети'}}
 function plProf(p){return {n:p.nick||'?',cls:p.cls||'war',adv:p.adv||0,lvl:p.lvl||1,look:p.snap&&p.snap.look,st:p.snap||null,gear:p.gear||{},where:isOn(p)?(p.loc>=0&&LOCS[p.loc]?LOCS[p.loc].n:'в городе'):'не в сети',uid:p.uid}}
 function oppProf(M){return {n:M.n.split(',')[0],cls:M.cls,adv:M.adv||0,lvl:M.lvl,look:M.look,st:{mhp:M.mhp,atk:M.atk,def:M.def,res:M.res,crit:M.crit,dodge:M.dodge},gear:M.gear||{},where:'соперник на арене',btns:`<button class="btn pri wide" data-a="arfight">В бой</button><button class="btn wide" data-a="arenago">Другой соперник</button>`}}
-function myProf(){const c=calc();return {n:S.name,cls:S.cls,adv:S.adv||0,lvl:S.lvl,look:S.look,st:c,gear:gearSnap(),where:'это вы'}}
+function myProf(){const c=calc();return {n:S.name,cls:S.cls,adv:S.adv||0,av:myV(),lvl:S.lvl,look:S.look,st:c,gear:gearSnap(),where:'это вы'}}
 function profM(P){UI.prof=P;const g=P.gear||{},sl=['wep','helm','arm','glv','boot','belt','cloak','ring','neck','wing','wreath'].filter(k=>g[k]),st=P.st;
- showM(`<div class="me" style="gap:10px;align-items:center"><div class="mw sm">${pHead(P.look||randLook(),P.cls,'y')}</div><div><h3 style="margin:0">${esc(P.n)} ${P.tag||''}</h3><p class="sub" style="margin:2px 0 0">${clsName(P.cls,P.adv||0)}, ${P.lvl} ур.${P.where?' · '+esc(P.where):''}</p></div></div>
+ showM(`<div class="me" style="gap:10px;align-items:center"><div class="mw sm">${pHead(P.look||randLook(),P.cls,'y')}</div><div><h3 style="margin:0">${esc(P.n)} ${P.tag||''}</h3><p class="sub" style="margin:2px 0 0">${clsName(P.cls,P.adv||0,P.av)}, ${P.lvl} ур.${P.where?' · '+esc(P.where):''}</p></div></div>
  ${st?`<div class="st" style="margin:8px 0"><div>Здоровье</div><div>${st.mhp}</div><div>Атака</div><div>${st.atk}</div><div>Броня</div><div>${st.def}</div><div>Маг. защита</div><div>${st.res}</div><div>Шанс крита</div><div>${nf(st.crit)}%</div><div>Уклонение</div><div>${nf(st.dodge)}%</div></div>`:''}
  <h4 style="margin:8px 0 4px">Снаряжение</h4>${sl.length?`<div class="bag">${sl.map(k=>`<button class="cell" data-a="pitem" data-x="${k}" data-tip="${esc(iname(g[k]))}">${tile(g[k])}</button>`).join('')}</div><p class="sub">Нажмите на вещь, чтобы увидеть её характеристики.</p>`:'<p class="sub">Снаряжение не видно.</p>'}
  ${P.btns||''}<button class="btn wide" data-a="close">Закрыть</button>`)}
@@ -1282,6 +1282,242 @@ Object.assign(OH,{
   if(k==='p'){const p=(ON.players||[]).find(z=>z.uid===id)||ON.fdocs.find(z=>z.uid===id)||ON.gm.find(z=>z.uid===id);if(p){const P=plProf(p);if(ON.user&&p.uid!==ON.user.uid&&ON.fdocs.some(f=>f.uid===p.uid))P.btns=`<div class="row"><button class="btn pri" data-a="pmopen" data-x="${p.uid}">Написать</button><button class="btn" data-a="gift" data-x="${p.uid}">Подарить</button></div>`;profM(P)}return}}
 });
 
+/* ===== ОБНОВЛЕНИЕ 12: экономика по образцу WoW ===== */
+/* Б — золото за одного обычного монстра вашего уровня; все цены считаются в Б */
+const GB=()=>2+S.lvl*1.1;
+const gbP=n=>Math.max(1,Math.round(n*GB()));
+/* Лавка: цены растут вместе с доходом */
+{const SP={hp:2,hp2:6,mp:2.5,elx:4,sc:15,bsc:80};SHOP.forEach(s=>{if(SP[s.id])s.p=()=>gbP(SP[s.id])})}
+/* Ездовые: каждая ступень ≈ в 1,6 раза больше боёв (400, 800, 1500, 2500, 4000) */
+{const K={m1:400,m2:800,m3:1500,m4:2500,m5:4000};MOUNTS.forEach(m=>{if(K[m.id])m.pr=Math.round(K[m.id]*(2+m.lvl*1.1)/100)*100})}
+/* Прочность снаряжения: износ в бою, −10% при смерти, ремонт по уровню вещей */
+const duOf=it=>it&&it.du!=null?it.du:100;
+function wearEq(v){for(const k in S.eq){const it=S.eq[k];if(it)it.du=Math.max(0,r1(duOf(it)-v))}}
+const repItem=it=>Math.ceil((100-duOf(it))/100*GB()*(2+it.r*1.5)*(1+(it.e||0)*.1));
+const repCost=()=>Object.values(S.eq).filter(Boolean).reduce((a,it)=>a+repItem(it),0);
+const eqWorn=()=>Object.values(S.eq).filter(Boolean).reduce((m,it)=>Math.min(m,duOf(it)),100);
+const duTxt=it=>{const d=duOf(it);return `<li class="${d<=0?'no':d<30?'no':''}">Прочность: ${Math.round(d)}/100${d<=0?' — сломано, характеристики не действуют':d<30?' — пора чинить':''}</li>`};
+function repairBtn(){const c=repCost();return c?`<button class="btn ${eqWorn()<30?'pri':''}" data-a="repair" ${S.gold<c?'disabled':''}>Починить снаряжение · ${c} зол.</button>`:''}
+/* Лимит заданий: 10 в день с полной наградой, дальше втрое меньше */
+const QDAY=10;
+function qDay(){const d=dayStr(Date.now());if(!S.qd||S.qd.d!==d)S.qd={d,n:0};return S.qd}
+/* Недельный сундук арены */
+const weekId=()=>Math.floor((Date.now()/864e5+3)/7);
+function arWeek(){const w=weekId();if(!S.ar.wk||S.ar.wk.w!==w)S.ar.wk={w,n:0,got:0};return S.ar.wk}
+function arWeekCard(){const k=arWeek();return `<div class="sec"><h3>Сундук недели</h3><p class="sub">10 побед за неделю — 30 знаков славы. Неделя сбрасывается в понедельник.</p>${bar(Math.min(k.n,10),10,'xp',`Побед на этой неделе: ${Math.min(k.n,10)}/10`)}${k.got?'<p class="sub">Сундук этой недели получен.</p>':`<button class="btn ${k.n>=10?'pri':''}" data-a="arweek" ${k.n>=10?'':'disabled'}>${k.n>=10?'Открыть сундук':'Ещё '+(10-k.n)+' побед'}</button>`}</div>`}
+/* Опыт в золото на максимальном уровне: 1% шкалы уровня = 4 Б */
+const xpGold=x=>Math.round(x/need(MAXL-1)*100*4*GB());
+Object.assign(OH,{
+ repair:()=>{const c=repCost();if(!c||S.gold<c)return;S.gold-=c;for(const k in S.eq)if(S.eq[k])S.eq[k].du=100;clampHM();toast(`Снаряжение починено за ${c} золота`);render()},
+ arweek:()=>{const k=arWeek();if(k.got||k.n<10)return;k.got=1;S.ar.pts+=30;toast('Сундук недели: +30 знаков славы');save();render()}
+});
+
+/* ===== ОБНОВЛЕНИЕ 13: разновидности классов на 35 и 75, три ветки талантов по 10, удача — благословение ===== */
+/* --- Разновидности классов: путь A (прежний) и путь B; у каждого своё оружие --- */
+const VAR={
+ war:{n:['Сокрушитель','Титан-разрушитель'],w:{a:['sword','axe'],b:['mace','hammer']},d:{a:'Мечи и топоры, скорость и казни.',b:'Булавы и молоты, оглушение и сокрушительные удары.'}},
+ pal:{n:['Крестоносец','Меч Рассвета'],w:{a:['mace','hammer'],b:['sword']},d:{a:'Булавы и молоты, щиты и исцеление.',b:'Мечи, святые удары и криты.'}},
+ dkn:{n:['Жнец','Пожиратель душ'],w:{a:['sword','axe'],b:['scythe']},d:{a:'Мечи и топоры, тьма и ослабления.',b:'Коса, жатва и кража жизни.'}},
+ val:{n:['Копьеносица','Небесная пика'],w:{a:['sword'],b:['spear']},d:{a:'Меч и щит, оборона и отражение.',b:'Копья, пробивание брони и удары с небес.'}},
+ rog:{n:['Дуэлянт','Мастер клинков'],w:{a:['dagger'],b:['sword']},d:{a:'Кинжалы, яды и удары в спину.',b:'Мечи, уклонение и шквал ударов.'}},
+ hun:{n:['Арбалетчик','Громовой стрелок'],w:{a:['bow'],b:['crossbow']},d:{a:'Луки, быстрая стрельба и звери.',b:'Арбалеты, тяжёлые болты и урон по боссам.'}},
+ mon:{n:['Мастер посоха','Небесный странник'],w:{a:['fist'],b:['staff']},d:{a:'Кастеты, двойные удары и ци.',b:'Посох, защита и оглушение.'}},
+ dru:{n:['Страж дубравы','Древний защитник'],w:{a:['staff'],b:['mace']},d:{a:'Посох, яды и исцеление.',b:'Булава, кора и шипы.'}},
+ sha:{n:['Ходящий с духами','Повелитель стихий'],w:{a:['mace','axe'],b:['staff']},d:{a:'Булавы и топоры, тотемы и гроза.',b:'Посох, духи предков и стихии.'}},
+ mag:{n:['Боевой маг','Мастер жезлов'],w:{a:['staff'],b:['wand']},d:{a:'Посох, мощные заклинания стихий.',b:'Жезлы, быстрые чары и серии ударов.'}},
+ pri:{n:['Боевой жрец','Длань правосудия'],w:{a:['wand','staff'],b:['mace']},d:{a:'Жезлы и посохи, исцеление и свет.',b:'Булава, кара и стойкость.'}},
+ orc:{n:['Книжник','Хранитель летописей'],w:{a:['staff','wand'],b:['book']},d:{a:'Посохи и жезлы, предвидение и щиты.',b:'Гримуары, проклятия и рок.'}},
+ nec:{n:['Жнец душ','Владыка мора'],w:{a:['staff','wand'],b:['scythe']},d:{a:'Посохи и жезлы, армия мёртвых.',b:'Коса, тлен и кража жизни.'}},
+ wlk:{n:['Проклятый книжник','Архивариус бездны'],w:{a:['wand','staff'],b:['book']},d:{a:'Жезлы и посохи, демоны и пламя.',b:'Гримуары, проклятия и сила маны.'}}};
+const VSK={
+ war:[{n:'Тяжёлая рука',pas:{critStun:5,defP:3}},{n:'Сокрушающий удар',mp:36,cd:5,m:[2.4,.2],stun:[.4,.05]},{n:'Кровь титана',pas:{hpDmg:1,hpP:4}},{n:'Землетрясение',mp:55,cd:7,m:[2.8,.25],stunG:1,deb:{k:'vuln',v:[.2,.03],t:3}}],
+ pal:[{n:'Клятва клинка',pas:{critHeal:.8,atkP:3}},{n:'Клинок веры',mp:36,cd:5,m:[2.5,.2],el:'light',heal:[.1,.02]},{n:'Сияющая сталь',pas:{crit:3,cdmg:10}},{n:'Рассветный вихрь',mp:55,cd:7,m:[.85,.07],hits:5,el:'light'}],
+ dkn:[{n:'Голод косы',pas:{vamp:2,execP:5}},{n:'Взмах косы',mp:36,cd:5,m:[1.1,.1],hits:2,steal:.5},{n:'Пир душ',pas:{vamp:2,lowHp:6}},{n:'Великая жатва',mp:55,cd:7,m:[3,.26],el:'dark',exe:[.3,1.8],steal:.6}],
+ val:[{n:'Острие копья',pas:{critStun:3,cdmg:8}},{n:'Бросок копья',mp:34,cd:5,m:[2.4,.2],pierce:1},{n:'Пика небес',pas:{firstHits:8,atkP:3}},{n:'Удар с небес',mp:55,cd:7,m:[3.2,.28],el:'storm',stunG:1}],
+ rog:[{n:'Стойка дуэлянта',pas:{dodge:3,dbl:3}},{n:'Выпад',mp:32,cd:4,m:[2.2,.18],crit:30},{n:'Неуловимый клинок',pas:{dodgeHeal:2,dbl:4}},{n:'Танец клинков',mp:52,cd:7,m:[.6,.05],hits:7}],
+ hun:[{n:'Тяжёлые болты',pas:{cdmg:10,bossDmg:4}},{n:'Пробивающий болт',mp:34,cd:5,m:[2.8,.22],pierce:1},{n:'Гром арбалета',pas:{bossDmg:8,critStun:3}},{n:'Громовой залп',mp:55,cd:7,m:[1.3,.1],hits:3,el:'storm',stun:[.3,.05]}],
+ mon:[{n:'Стойка посоха',pas:{defP:4,dodge:2}},{n:'Вихрь посоха',mp:34,cd:5,m:[1,.08],hits:3,deb:{k:'weak',v:[.15,.03],t:3}},{n:'Путь странника',pas:{dodge:3,regen:1}},{n:'Небесный посох',mp:55,cd:7,m:[3,.26],el:'light',stunG:1,heal:[.1,.02]}],
+ dru:[{n:'Кора дуба',pas:{defP:5,thornsP:5}},{n:'Удар коры',mp:34,cd:5,m:[2,.18],shield:[.2,.03]},{n:'Сердце древня',pas:{hpP:6,regen:1}},{n:'Гнев древня',mp:55,cd:7,m:[2.6,.22],el:'nature',stunG:1,shield:[.2,.03]}],
+ sha:[{n:'Голоса предков',pas:{healAmp:8,mpP:4}},{n:'Зов предков',mp:36,cd:5,m:[1.6,.14],el:'storm',team:1,heal:[.2,.03]},{n:'Владыка стихий',pas:{elemAmp:8,skP:3}},{n:'Ярость стихий',mp:58,cd:8,m:[1,.09],hits:4,el:'storm',chain:.2}],
+ mag:[{n:'Быстрые чары',pas:{skP:4,dodge:2}},{n:'Ледяная стрела',mp:30,cd:3,m:[2,.16],el:'ice',deb:{k:'slow',v:[10,2],t:2}},{n:'Мастерство жезла',pas:{elemAmp:6,mpDmg:6}},{n:'Шквал жезла',mp:55,cd:7,m:[.7,.06],hits:6,el:'fire'}],
+ pri:[{n:'Вера в сталь',pas:{atkP:4,critHeal:.6}},{n:'Карающая булава',mp:34,cd:5,m:[2.2,.18],el:'light',stun:[.3,.05]},{n:'Броня веры',pas:{hpP:5,thornsP:5}},{n:'Молот правосудия',mp:55,cd:7,m:[3,.26],el:'light',stunG:1,heal:[.15,.02]}],
+ orc:[{n:'Чернила рока',pas:{debStack:3,skP:3}},{n:'Страница рока',mp:34,cd:5,m:[1.8,.15],el:'dark',deb:{k:'vuln',v:[.2,.03],t:3}},{n:'Летопись бед',pas:{procWeak:6,procVuln:6}},{n:'Последняя глава',mp:58,cd:8,m:[3.4,.3],el:'dark',doom:[1.2,.2]}],
+ nec:[{n:'Коса мертвеца',pas:{vamp:2,dotAmp:6}},{n:'Коса тлена',mp:34,cd:5,m:[1.9,.16],el:'dark',dot:[.4,.06,4],dn:'Тлен'},{n:'Дыхание мора',pas:{dotAmp:10,vamp:1}},{n:'Мор',mp:58,cd:8,m:[1,.08],hits:4,el:'dark',steal:.4}],
+ wlk:[{n:'Запретное знание',pas:{debStack:3,mpP:5}},{n:'Запретная страница',mp:34,cd:5,m:[2,.16],el:'dark',deb:{k:'weak',v:[.2,.03],t:3}},{n:'Шёпот бездны',pas:{skP:5,mpDmg:6}},{n:'Книга бездны',mp:58,cd:8,m:[3.2,.28],el:'fire',burst:1.2}]};
+SK.forEach(s=>{if(s.adv&&!s.vv)s.vv='a'});
+for(const c in VSK)VSK[c].forEach((s,j)=>{const lv=j<2?1:2,o={id:'A'+c+lv+(s.pas?'p':'a')+'b',c,br:0,req:lv===1?35:75,adv:lv,vv:'b',rar:s.pas?3:4,...s};SK.push(o);SKM[o.id]=o});
+const advV=l=>l===1?(S.av1||'a'):(S.av2||'a');
+const myV=()=>!S||!S.adv?'a':S.adv>=2?(S.av2||'a'):(S.av1||'a');
+const varName=(cls,lv,v)=>v==='b'?VAR[cls].n[lv-1]:ADVN[cls][lv-1];
+const varWt=(cls,v)=>VAR[cls].w[v||'a'];
+const myWt=()=>S.adv>=1?varWt(S.cls,myV()):CL[S.cls].wt;
+function unequipBadWep(){const it=S.eq.wep;if(it&&it.wt&&!myWt().includes(it.wt)){if(S.inv.length<BAGMAX){S.inv.push(it);S.eq.wep=null}else{S.store.push(it);S.eq.wep=null}return true}return false}
+
+/* --- Древо талантов: три своих ветки по 10 талантов --- */
+const TIDX=[0,1,1,2,2,4,0,3,3,4],TMAX=[5,3,3,3,3,1,5,3,3,1];
+const TEXT={
+ war:[[['Боевой клич',{atkP:2}],['Рубящий удар',{cdmg:6}],['Ярость битвы',{stackAtk:.5}],['Гнев Титана',{atkP:6,critStun:4}]],
+      [['Щит и сталь',{defP:3}],['Отражение',{thornsP:3}],['Непробиваемый',{lowDef:3}],['Крепость',{hpP:8,defP:6}]],
+      ['Боевое мастерство','Владение оружием и боевые приёмы.',[['Хватка',{strP:3}],['Подсечка',{procWeak:2.5}],['Двойной замах',{dbl:1.5}],['Удар по слабому',{vsCtl:3}],['Добить',{execP:4}],['Мастер оружия',{atkP:5,cdmg:15}],['Точный удар',{crit:1}],['Сила натиска',{firstHits:4}],['Сокрушение',{critStun:2}],['Непобедимый',{undying:1,atkP:4}]]]],
+ pal:[[['Святая сила',{atkP:2}],['Карающий свет',{elemAmp:3}],['Праведный гнев',{vsCtl:3}],['Длань правосудия',{atkP:6,healAmp:6}]],
+      [['Святая броня',{defP:3}],['Священный щит',{shieldAmp:5}],['Стойкость веры',{resP:3}],['Неприступный',{hpP:8,shieldAmp:10}]],
+      ['Аура паладина','Ауры, которые усиливают вас и отряд.',[['Аура силы',{strP:3}],['Аура стойкости',{vitP:3}],['Аура света',{healAmp:4}],['Аура защиты',{magRes:3}],['Аура возмездия',{thornsP:3}],['Аура героя',{atkP:4,hpP:6}],['Аура веры',{resP:3}],['Аура исцеления',{regen:.3}],['Аура кары',{procWeak:2.5}],['Аура бессмертия',{undying:1,healAmp:8}]]]],
+ dkn:[[['Тёмная сила',{atkP:2}],['Ледяная хватка',{procSlow:2.5}],['Пожирание',{critHeal:.4}],['Повелитель смерти',{vamp:3,cdmg:15}]],
+      [['Ледяная броня',{defP:3}],['Антимагия',{magRes:3}],['Мёртвая хватка',{lowDef:3}],['Вечный страж',{hpP:8,magRes:6}]],
+      ['Руны смерти','Руны льда, крови и нечестивости.',[['Руна крови',{vamp:.7}],['Руна льда',{procSlow:2.5}],['Руна нечестивости',{dotAmp:4}],['Руна страха',{procWeak:2.5}],['Руна смерти',{execP:4}],['Великая руна',{atkP:5,vamp:3}],['Руна силы',{strP:3}],['Руна защиты',{defP:3}],['Руна гниения',{debStack:1.5}],['Руна вечности',{undying:1,hpP:5}]]]],
+ val:[[['Твёрдый щит',{defP:2}],['Ответный удар',{thornsP:3}],['Стойкость',{hpP:2.5}],['Несокрушимая',{defP:8,thornsP:8}]],
+      [['Лёгкое крыло',{dodge:1}],['Полёт копья',{firstHits:4}],['Небесный рывок',{crit:1}],['Дочь Одина',{firstCrit:1,atkP:5}]],
+      ['Песни валькирий','Боевые песни, которые ведут в бой.',[['Песнь силы',{atkP:2}],['Песнь стали',{defP:3}],['Песнь жизни',{regen:.3}],['Песнь грома',{critStun:2}],['Песнь мести',{lowHp:3}],['Песнь Вальхаллы',{hpP:6,atkP:4}],['Песнь отваги',{strP:3}],['Песнь щита',{shieldAmp:5}],['Песнь бури',{elemAmp:3}],['Последняя песнь',{undying:1,firstHits:8}]]]],
+ rog:[[['Острый кинжал',{atkP:2}],['Слабое место',{procVuln:2.5}],['Подлый удар',{vsCtl:3}],['Мастер убийств',{execP:8,cdmg:15}]],
+      [['Ловкие пальцы',{agiP:2}],['Перекат',{dodge:1}],['Тень',{dodgeHeal:.4}],['Неуловимый',{dodge:5,dbl:3}]],
+      ['Яды и уловки','Яды, обман и грязные приёмы.',[['Смертельный яд',{dotAmp:4}],['Ослабляющий яд',{procWeak:2.5}],['Ослепляющий порошок',{procBlind:2.5}],['Подрезать сухожилия',{procSlow:2.5}],['Двойной удар',{dbl:1.5}],['Король ядов',{dotAmp:12,procVuln:5}],['Ловкость рук',{agiP:3}],['Засада',{firstHits:4}],['Отравленный клинок',{debStack:1.5}],['Исчезновение',{undying:1,dodge:3}]]]],
+ hun:[[['Меткость',{crit:1}],['Выстрел в цель',{cdmg:6}],['Знание добычи',{vsCtl:3}],['Снайпер',{crit:4,bossDmg:8}]],
+      [['Кожаный доспех',{defP:3}],['Отступление',{dodge:1}],['Выживальщик',{regen:.3}],['Дух охотника',{hpP:6,firstCrit:1}]],
+      ['Звериная связь','Узы с питомцем и инстинкты зверя.',[['Звериная сила',{agiP:3}],['Укус зверя',{procWeak:2.5}],['Инстинкт стаи',{dbl:1.5}],['Кровавый след',{execP:4}],['Звериная ярость',{stackAtk:.5}],['Вожак стаи',{atkP:5,dbl:4}],['Охотничий нюх',{crit:1}],['Шкура зверя',{hpP:2.5}],['Рёв',{procStun:1.5}],['Дух зверя',{undying:1,agiP:5}]]]],
+ mon:[[['Быстрые кулаки',{dbl:1.5}],['Удар ладонью',{cdmg:6}],['Ритм боя',{stackAtk:.5}],['Тысяча ударов',{dbl:5,dblHeal:1}]],
+      [['Крепкое тело',{hpP:2.5}],['Отвод удара',{dodge:1}],['Медитация',{regen:.3}],['Несокрушимый дух',{defP:8,dodge:2}]],
+      ['Поток ци','Внутренняя энергия, которая лечит и бьёт.',[['Дыхание',{mpP:4}],['Поток',{mpHit:.25}],['Исцеляющая ци',{healAmp:4}],['Удар ци',{skP:2}],['Точка смерти',{execP:4}],['Мастер ци',{skP:5,regen:1}],['Сила духа',{agiP:3}],['Отражение ци',{thornsP:3}],['Парализующее касание',{procStun:1.5}],['Вечная ци',{undying:1,mpP:8}]]]],
+ dru:[[['Ядовитый шип',{dotAmp:4}],['Гнев листвы',{elemAmp:3}],['Лунный свет',{skP:2}],['Буря природы',{dotAmp:10,elemAmp:6}]],
+      [['Толстая кора',{defP:3}],['Колючки',{thornsP:3}],['Корни',{lowDef:3}],['Древний дуб',{hpP:8,thornsP:8}]],
+      ['Облики зверя','Сила медведя, кошки и совы.',[['Медвежья шкура',{hpP:2.5}],['Кошачья ловкость',{agiP:3}],['Совиная мудрость',{intP:3}],['Когти',{crit:1}],['Рёв медведя',{procWeak:2.5}],['Повелитель обликов',{atkP:4,hpP:6}],['Быстрые лапы',{dodge:1}],['Звериная ярость',{dbl:1.5}],['Оглушающий удар',{procStun:1.5}],['Дух леса',{undying:1,regen:1}]]]],
+ sha:[[['Удар молнии',{elemAmp:3}],['Цепь молний',{multiAmp:4}],['Перегрузка',{mpHit:.25}],['Сердце бури',{multiAmp:10,elemAmp:5}]],
+      [['Щит земли',{defP:3}],['Дух исцеления',{healAmp:4}],['Защита духов',{magRes:3}],['Хранитель племени',{hpP:8,healAmp:8}]],
+      ['Тотемы','Тотемы огня, земли, воды и воздуха.',[['Тотем огня',{atkP:2}],['Тотем земли',{defP:3}],['Тотем воды',{regen:.3}],['Тотем воздуха',{dodge:1}],['Тотем ярости',{dbl:1.5}],['Великий тотем',{atkP:4,defP:6}],['Тотем маны',{mpP:4}],['Тотем оков',{procSlow:2.5}],['Тотем грома',{procStun:1.5}],['Тотем предков',{undying:1,healAmp:8}]]]],
+ mag:[[['Огненный шар',{elemAmp:3}],['Возгорание',{dotAmp:4}],['Переполнение маны',{mpDmg:3}],['Повелитель пламени',{elemAmp:10,dotAmp:8}]],
+      [['Ледяная броня',{defP:3}],['Ледяная корка',{shieldAmp:5}],['Мерзлота',{procSlow:2.5}],['Ледяная глыба',{undying:1,magRes:8}]],
+      ['Тайное знание','Чистая магия, мана и концентрация.',[['Ясный ум',{intP:3}],['Резерв маны',{mpP:4}],['Чародейский фокус',{skP:2}],['Возврат маны',{mpHit:.25}],['Тайная сила',{mpDmg:3}],['Архимаг',{skP:6,mpP:10}],['Сосредоточение',{intP:3}],['Тайный щит',{magRes:3}],['Ослабляющие чары',{procWeak:2.5}],['Безграничный разум',{mpDmg:8,elemAmp:5}]]]],
+ pri:[[['Святое слово',{healAmp:4}],['Обновление',{regen:.3}],['Щит веры',{shieldAmp:5}],['Чудотворец',{healAmp:12,regen:1}]],
+      [['Слово боли',{dotAmp:4}],['Кара',{elemAmp:3}],['Тёмная мысль',{debStack:1.5}],['Глас небес',{skP:6,elemAmp:6}]],
+      ['Вера и дисциплина','Дисциплина духа и сила веры.',[['Сила духа',{intP:3}],['Терпение',{hpP:2.5}],['Благочестие',{resP:3}],['Дисциплина',{skP:2}],['Самопожертвование',{lowHp:3}],['Мученик',{hpP:6,healAmp:8}],['Молитва',{mpP:4}],['Святое знамение',{procBlind:2.5}],['Покаяние',{procWeak:2.5}],['Божественная защита',{undying:1,resP:8}]]]],
+ orc:[[['Знак судьбы',{procVuln:2.5}],['Видение боли',{dotAmp:4}],['Сглаз',{debStack:1.5}],['Предначертанный конец',{procVuln:6,execP:8}]],
+      [['Взгляд вперёд',{dodge:1}],['Звёздный щит',{shieldAmp:5}],['Чистый разум',{magRes:3}],['Неуязвимое видение',{dodge:4,shieldAmp:10}]],
+      ['Звёздное знание','Звёзды, руны и тайны судьбы.',[['Звёздный свет',{elemAmp:3}],['Руна силы',{intP:3}],['Небесный щит',{resP:3}],['Знамение',{skP:2}],['Падающая звезда',{procStun:1.5}],['Звездочёт',{skP:6,elemAmp:6}],['Свет звёзд',{mpP:4}],['Лунный круг',{regen:.3}],['Знак слабости',{procWeak:2.5}],['Путеводная звезда',{undying:1,intP:5}]]]],
+ nec:[[['Гнилое касание',{dotAmp:4}],['Проклятие',{debStack:1.5}],['Вытягивание жизни',{vamp:.7}],['Лорд мора',{dotAmp:12,vamp:3}]],
+      [['Костяная броня',{defP:3}],['Костяной щит',{shieldAmp:5}],['Мёртвая плоть',{hpP:2.5}],['Неупокоенный',{undying:1,defP:8}]],
+      ['Армия нежити','Скелеты, упыри и костяные големы.',[['Скелет-воин',{atkP:2}],['Упырь',{vamp:.7}],['Скелет-маг',{elemAmp:3}],['Костяной голем',{defP:3}],['Рой мертвецов',{multiAmp:4}],['Владыка нежити',{atkP:4,multiAmp:8}],['Призыв',{skP:2}],['Трупный яд',{procWeak:2.5}],['Ужас',{procStun:1.5}],['Бессмертная армия',{undying:1,hpP:6}]]]],
+ wlk:[[['Порча',{dotAmp:4}],['Проклятие слабости',{procWeak:2.5}],['Знак бездны',{debStack:1.5}],['Властелин проклятий',{debStack:5,dotAmp:10}]],
+      [['Кровь демона',{hpP:2.5}],['Высасывание жизни',{vamp:.7}],['Демоническая кожа',{defP:3}],['Пакт крови',{hpDmg:1,vamp:3}]],
+      ['Демоны','Бесы, стражи и владыки бездны.',[['Бес',{atkP:2}],['Страж бездны',{defP:3}],['Суккуб',{procBlind:2.5}],['Охотник Скверны',{magRes:3}],['Адское пламя',{elemAmp:3}],['Владыка демонов',{atkP:5,elemAmp:6}],['Душа демона',{mpP:4}],['Огонь Скверны',{dotAmp:4}],['Ужас бездны',{procStun:1.5}],['Демоническая форма',{undying:1,hpP:6}]]]]};
+/* Таланты без удачи: золото, добыча и опыт больше не дают таланты */
+const NOLUCK={rog:{b:4,v:['Карманник',{atkP:2}]},hun:{a:4,av:['Охотничий азарт',{cdmg:6}],a5:['Великий охотник',{bossDmg:10,crit:3}],b:3,bv:['Закалка в пути',{hpP:2.5}]},orc:{a:4,av:['Прозрение',{skP:2}]}};
+for(const c in TCL){const n=NOLUCK[c];if(!n)continue;if(n.b!=null&&n.v)TCL[c][1][2][n.b]=n.v;if(n.a!=null)TCL[c][0][2][n.a]=n.av;if(n.a5)TCL[c][0][2][5]=n.a5;if(n.bv)TCL[c][1][2][n.b]=n.bv}
+if(TCL.orc)TCL.orc[1][0]='Щит пророка';
+for(const t of TCL.orc?TCL.orc[1][2]:[])if(t[0]==='Бессмертное видение')t[0]='Бессмертный пророк';
+for(const c in TCL){const X=TEXT[c];if(!X)continue;TCL[c][0][2]=TCL[c][0][2].slice(0,6).concat(X[0]);TCL[c][1][2]=TCL[c][1][2].slice(0,6).concat(X[1]);TCL[c][2]=X[2]}
+for(const k in TALC)delete TALC[k];
+function TALS(){const c=S&&S.cls;if(!c||!TCL[c])return [];if(TALC[c])return TALC[c];const out=[];['ca','cb','cc'].forEach((b,bi)=>{const br=TCL[c][bi];if(!br)return;br[2].forEach(([n,p],i)=>out.push({id:c+b+(i+1),b,r:TIDX[i],n,max:TMAX[i],p}))});TALC[c]=out;return out}
+function TALBS(){const c=S&&S.cls;if(!c||!TCL[c])return {};const o={};['ca','cb','cc'].forEach((b,bi)=>{const br=TCL[c][bi];if(br)o[b]={n:br[0],d:br[1]}});return o}
+
+/* --- Удача теперь благословение храма --- */
+TB.push({id:'b8',n:'Благословение удачи',k:'luckAll',v:15,d:'+15% к добыче, золоту и опыту, +7% к редкости вещей'});
+PASN.luckAll='Удача (добыча, золото, опыт)';
+if(typeof VOWS!=='undefined')VOWS.b8={n:'Обет удачи',d:'Победить врагов',c:()=>S.kills,q:r=>400*r};
+Object.assign(OH,{
+ talnote:()=>{S.talNote=false;UI.stab='tal';go('skills')},
+ advpick:x=>{const [l,v]=x.split(':'),lv=+l;if((S.adv||0)!==lv-1||S.lvl<(lv===1?35:75)||!['a','b'].includes(v))return;startBattle(advTrial(lv,v),{k:'adv',lv,v})}
+});
+
+/* ===== ОБНОВЛЕНИЕ 14: древо талантов как в WotLK — 3 ветки по 15 талантов, 11 ступеней, вершина за 51 очко ===== */
+const T2={
+ war:[[['Кровавая ярость',{lowHp:3}],['Свирепость',{cdmg:5}],['Неистовство',{stackAtk:.4}],['Бойня',{execP:3}],{n:'Вихрь клинков',mp:40,cd:6,m:[.65,.06],hits:6}],
+      [['Глухая оборона',{defP:2.5}],['Блок щитом',{shieldAmp:4}],['Живучесть',{hpP:2}],['Контратака',{thornsP:2.5}],{n:'Ударная волна',mp:40,cd:6,m:[1.8,.16],stunG:1,deb:{k:'weak',v:[.2,.03],t:3}}],
+      [['Рассечение',{cdmg:5}],['Жестокость',{crit:1}],['Удар колосса',{critStun:1.5}],['Мастер войны',{atkP:2}],{n:'Смертельный удар',mp:40,cd:6,m:[3,.26],exe:[.25,1.5]}]],
+ pal:[[['Священная кара',{elemAmp:2.5}],['Печать праведности',{procWeak:2}],['Искусство войны',{crit:1}],['Божественная мощь',{atkP:2}],{n:'Божественная буря',mp:42,cd:6,m:[.9,.08],hits:3,el:'light',theal:[.1,.02]}],
+      [['Защитник',{defP:2.5}],['Пылкий защитник',{lowDef:2.5}],['Благословенная жизнь',{hpP:2}],['Свет щита',{shieldAmp:4}],{n:'Щит мстителя',mp:40,cd:6,m:[1.2,.1],hits:3,el:'light',stun:[.3,.05],shield:[.15,.03]}],
+      [['Аура преданности',{resP:2.5}],['Аура святости',{healAmp:3}],['Аура командира',{atkP:2}],['Аура стойкости',{hpP:2}],{n:'Сияние',mp:45,cd:6,m:[1.2,.1],el:'light',team:1,theal:[.3,.05],cleanse:1}]],
+ dkn:[[['Чума',{dotAmp:3}],['Нечестивая мощь',{atkP:2}],['Тёмная кара',{vsCtl:3}],['Голод',{vamp:.6}],{n:'Касание смерти',mp:42,cd:6,m:[2.6,.22],el:'dark',dot:[.5,.08,3],dn:'Тлен',steal:.4}],
+      [['Ледяная стена',{defP:2.5}],['Костяной панцирь',{shieldAmp:4}],['Воля смерти',{lowDef:2.5}],['Антимагический панцирь',{magRes:2.5}],{n:'Руническое оружие',mp:42,cd:6,m:[1,.09],hits:4,self:{k:'defUp',v:[.3,.05],t:3}}],
+      [['Руна жажды',{vamp:.6}],['Ледяной шип',{procSlow:2}],['Руна гибели',{execP:3}],['Руническая сила',{skP:1.6}],{n:'Воющий ветер',mp:42,cd:6,m:[1.1,.1],hits:3,el:'ice',deb:{k:'slow',v:[12,2],t:3}}]],
+ val:[[['Щит Асов',{shieldAmp:4}],['Грань щита',{critStun:1.5}],['Каменная кожа',{defP:2.5}],['Ответ',{thornsP:2.5}],{n:'Стена Асгарда',mp:42,cd:6,m:[1.4,.12],stun:[.35,.05],team:1,shield:[.3,.05]}],
+      [['Пикирование',{firstHits:3}],['Перья света',{regen:.25}],['Небесный удар',{crit:1}],['Воздушный танец',{dodge:.8}],{n:'Полёт валькирии',mp:40,cd:6,m:[2.6,.22],el:'light',self:{k:'dodgeUp',v:[12,2],t:3}}],
+      [['Песнь крови',{lowHp:3}],['Песнь брони',{resP:2.5}],['Песнь натиска',{dbl:1.2}],['Песнь богов',{skP:1.6}],{n:'Гимн Вальхаллы',mp:45,cd:6,team:1,self:{k:'atkUp',v:[.25,.04],t:3},theal:[.15,.03]}]],
+ rog:[[['Удар из тени',{firstHits:3}],['Смертоносность',{cdmg:5}],['Тёмный путь',{crit:1}],['Охотник за головами',{execP:3}],{n:'Танец теней',mp:40,cd:6,m:[.55,.05],hits:6,crit:40}],
+      [['Уклонение',{dodge:.8}],['Акробатика',{dodgeHeal:.35}],['Ускользание',{lowDef:2.5}],['Быстрота',{dbl:1.2}],{n:'Плащ теней',mp:38,cd:6,m:[1.6,.14],self:{k:'dodgeUp',v:[25,3],t:2},deb:{k:'blind',v:[.25,.04],t:2}}],
+      [['Калечащий яд',{procSlow:2}],['Парализующий яд',{procStun:1.2}],['Токсины',{dotAmp:3}],['Подлость',{vsCtl:3}],{n:'Смертельный яд',mp:40,cd:6,m:[1.4,.12],dot:[.9,.15,4],dn:'Смертельный яд'}]],
+ hun:[[['Прицельный выстрел',{cdmg:5}],['Смертельные выстрелы',{crit:1}],['Метка охотника',{procVuln:2}],['Убийца великанов',{bossDmg:2.5}],{n:'Выстрел химеры',mp:40,cd:6,m:[2.6,.22],pierce:1,dot:[.4,.06,3],dn:'Яд химеры'}],
+      [['Ловушки',{procSlow:2}],['Маскировка',{dodge:.8}],['Выживание',{hpP:2}],['Взрывная ловушка',{elemAmp:2.5}],{n:'Разрывной выстрел',mp:40,cd:6,m:[2.2,.2],el:'fire',dot:[.5,.08,3],dn:'Ожог'}],
+      [['Кобра',{procWeak:2}],['Дикая ярость',{stackAtk:.4}],['Звериная хитрость',{dbl:1.2}],['Дух волка',{atkP:2}],{n:'Зверь внутри',mp:42,cd:6,m:[1,.09],hits:3,self:{k:'atkUp',v:[.3,.05],t:3}}]],
+ mon:[[['Ладонь тигра',{cdmg:5}],['Удар восходящего солнца',{crit:1}],['Комбо',{dbl:1.2}],['Касание смерти',{execP:3}],{n:'Кулаки ярости',mp:40,cd:6,m:[.45,.04],hits:8}],
+      [['Бронзовая кожа',{defP:2.5}],['Пошатывание',{lowDef:2.5}],['Укрепление',{hpP:2}],['Глубокая медитация',{regen:.25}],{n:'Неуязвимость',mp:40,cd:6,self:{k:'defUp',v:[.5,.06],t:2},heal:[.2,.03]}],
+      [['Ци жизни',{healAmp:3}],['Мантра',{mpP:3}],['Внутренний огонь',{skP:1.6}],['Чистая ци',{mpHit:.2}],{n:'Взрыв ци',mp:45,cd:6,m:[2.4,.2],el:'light',stun:[.4,.05],heal:[.15,.02]}]],
+ dru:[[['Шипы',{thornsP:2.5}],['Лунный огонь',{elemAmp:2.5}],['Рой насекомых',{dotAmp:3}],['Природная гармония',{healAmp:3}],{n:'Звездопад',mp:45,cd:6,m:[.7,.06],hits:5,el:'nature'}],
+      [['Железная кора',{defP:2.5}],['Живые корни',{procSlow:2}],['Сила дуба',{hpP:2}],['Буйный рост',{regen:.25}],{n:'Дубовая кожа',mp:40,cd:6,self:{k:'defUp',v:[.45,.06],t:3},hot:[.06,.01,3]}],
+      [['Терзание',{dotAmp:3}],['Кровожадность',{cdmg:5}],['Шкура медведя',{defP:2.5}],['Хищник',{crit:1}],{n:'Берсерк',mp:40,cd:6,m:[1.2,.1],hits:3,self:{k:'atkUp',v:[.25,.04],t:3}}]],
+ sha:[[['Земной шок',{elemAmp:2.5}],['Буря стихий',{multiAmp:3}],['Огненный шок',{dotAmp:3}],['Мастерство стихий',{skP:1.6}],{n:'Гром и молния',mp:45,cd:6,m:[2.4,.2],el:'storm',stun:[.4,.05],chain:.2}],
+      [['Приливные волны',{healAmp:3}],['Щит земли',{shieldAmp:4}],['Дар предков',{regen:.25}],['Природная стойкость',{hpP:2}],{n:'Целительный поток',mp:45,cd:6,team:1,theal:[.3,.05],hot:[.05,.01,3]}],
+      [['Тотем гнева',{atkP:2}],['Тотем каменной кожи',{defP:2.5}],['Тотем неистовства',{dbl:1.2}],['Тотем трепета',{procStun:1.2}],{n:'Жажда крови',mp:45,cd:6,team:1,self:{k:'atkUp',v:[.3,.04],t:3}}]],
+ mag:[[['Огненная мощь',{elemAmp:2.5}],['Воспламенение',{dotAmp:3}],['Горячая рука',{skP:1.6}],['Пироманьяк',{mpDmg:2.5}],{n:'Огненный столп',mp:50,cd:6,m:[3.4,.3],el:'fire',dot:[.4,.06,3],dn:'Пламя'}],
+      [['Ледяные иглы',{procSlow:2}],['Ледяная преграда',{shieldAmp:4}],['Холодный разум',{magRes:2.5}],['Хрупкий лёд',{procStun:1.2}],{n:'Глубокая заморозка',mp:45,cd:6,m:[2.4,.2],el:'ice',stunG:1,shield:[.2,.03]}],
+      [['Тайная концентрация',{mpHit:.2}],['Чародейская мощь',{skP:1.6}],['Тайный ум',{intP:2}],['Присутствие разума',{mpP:3}],{n:'Чародейские стрелы',mp:45,cd:6,m:[.75,.07],hits:5,el:'storm'}]],
+ pri:[[['Божественный гимн',{healAmp:3}],['Возрождение',{regen:.25}],['Святой покров',{resP:2.5}],['Дух искупления',{hpP:2}],{n:'Круг исцеления',mp:45,cd:6,team:1,theal:[.35,.05],cleanse:1}],
+      [['Слово силы',{shieldAmp:4}],['Покаяние',{elemAmp:2.5}],['Сила воли',{skP:1.6}],['Слово тьмы',{dotAmp:3}],{n:'Слово смерти',mp:45,cd:6,m:[2.6,.22],el:'dark',exe:[.3,1.8]}],
+      [['Внутренний свет',{resP:2.5}],['Строгая дисциплина',{mpP:3}],['Стойкость в боли',{lowDef:2.5}],['Божественный дух',{intP:2}],{n:'Подавление боли',mp:42,cd:6,team:1,self:{k:'defUp',v:[.45,.06],t:3},shield:[.25,.04]}]],
+ orc:[[['Злой рок',{debStack:1.2}],['Знак беды',{procVuln:2}],['Судьба',{execP:3}],['Нить жизни',{vamp:.6}],{n:'Приговор',mp:45,cd:6,m:[2.4,.2],el:'light',doom:[1.4,.2],deb:{k:'vuln',v:[.25,.04],t:3}}],
+      [['Предвидение',{dodge:.8}],['Щит звёзд',{shieldAmp:4}],['Благословение',{hpP:2}],['Звёздная броня',{magRes:2.5}],{n:'Пророчество',mp:42,cd:6,team:1,shield:[.3,.05],self:{k:'dodgeUp',v:[10,2],t:3}}],
+      [['Звёздный ливень',{elemAmp:2.5}],['Лунное сияние',{mpP:3}],['Небесная ось',{skP:1.6}],['Солнечный ветер',{procBlind:2}],{n:'Падение звезды',mp:48,cd:6,m:[3.2,.28],el:'light',stunG:1}]],
+ nec:[[['Скверна',{debStack:1.2}],['Трупный яд',{dotAmp:3}],['Жатва',{execP:3}],['Пожирание',{vamp:.6}],{n:'Взрыв трупа',mp:45,cd:6,m:[2.6,.22],el:'dark',burst:1.3}],
+      [['Костяная стена',{defP:2.5}],['Костяной щит',{shieldAmp:4}],['Ледяное сердце',{magRes:2.5}],['Холод могилы',{procSlow:2}],{n:'Костяная тюрьма',mp:42,cd:6,m:[1.6,.14],el:'dark',stunG:1,shield:[.25,.04]}],
+      [['Орда',{multiAmp:3}],['Скелет-лучник',{atkP:2}],['Гуль',{stackAtk:.4}],['Повелитель мёртвых',{skP:1.6}],{n:'Восстание мёртвых',mp:48,cd:6,m:[.6,.05],hits:7,el:'dark',steal:.3}]],
+ wlk:[[['Агония',{dotAmp:3}],['Нестабильное колдовство',{debStack:1.2}],['Похищение души',{vamp:.6}],['Злоба',{elemAmp:2.5}],{n:'Блуждающий дух',mp:45,cd:6,m:[1.8,.16],el:'dark',dot:[.6,.1,4],dn:'Порча',steal:.4}],
+      [['Жертва',{hpP:2}],['Тёмный пакт',{mpHit:.2}],['Кровавый щит',{shieldAmp:4}],['Жизнеотвод',{hpDmg:.25}],{n:'Тёмный ритуал',mp:40,cd:6,m:[3,.26],el:'dark',hpc:.15}],
+      [['Метаморфоза',{atkP:2}],['Огненная душа',{dotAmp:3}],['Демонические знания',{skP:1.6}],['Демонический щит',{defP:2.5}],{n:'Дождь огня',mp:48,cd:6,m:[.8,.07],hits:5,el:'fire'}]]};
+/* Раскладка ветки: номер таланта → ступень (0–10) и макс. ранг; старые таланты 2–5 растянуты на 5 рангов */
+const TL15={1:[0,5],2:[1,5,.6],3:[1,5,.6],4:[2,5,.6],5:[2,5,.6],6:[5,1],7:[0,5],8:[3,3],9:[4,3],10:[7,1],11:[3,3],12:[4,3],13:[6,5],14:[8,5],15:[10,1]};
+const TCAP=50,TSTEP=5;
+const tSkRank=()=>Math.max(1,Math.min(5,Math.floor(S.lvl/20)));
+for(const c in T2)T2[c].forEach((br,bi)=>{const b=['ca','cb','cc'][bi],o={id:'T'+c+b,c,tal:c+b+'15',req:10,rar:4,br:0,...br[4]};SK.push(o);SKM[o.id]=o});
+for(const k in TALC)delete TALC[k];
+function TALS(){const c=S&&S.cls;if(!c||!TCL[c])return [];if(TALC[c])return TALC[c];const out=[];['ca','cb','cc'].forEach((b,bi)=>{const br=TCL[c][bi];if(!br)return;const list=br[2].slice(0,10).concat((T2[c]||[])[bi]?T2[c][bi].slice(0,4):[]);list.forEach(([n,p],i)=>{const L=TL15[i+1];const sc=L[2]||1;const pp={};for(const k in p)pp[k]=FLAG[k]?p[k]:+(p[k]*sc).toFixed(3);out.push({id:c+b+(i+1),b,r:L[0],n,max:L[1],p:pp})});if(T2[c]&&T2[c][bi]){const s=T2[c][bi][4];out.push({id:c+b+'15',b,r:10,n:s.n,max:1,p:{},sk:'T'+c+b})}});TALC[c]=out;return out}
+const talDesc2=(t,rk)=>t.sk?`<b>Способность «${SKM[t.sk].n}»:</b> ${skDesc(SKM[t.sk],tSkRank())}. Перезарядка ${SKM[t.sk].cd} ${pl(SKM[t.sk].cd,TURN)}, ${skCost(SKM[t.sk])} MP. Сила растёт с уровнем героя.`:talDesc(t,rk);
+const talTotal=()=>Math.max(0,S.lvl-9);
+function syncTalSk(){if(!S)return;for(const s of SK)if(s.tal&&s.c===S.cls){if(S.tal[s.tal])S.sk[s.id]=tSkRank();else delete S.sk[s.id]}}
+/* Двойная специализация: две сохранённые сборки древа, с 40 уровня */
+const dsCost=()=>gbP(150);
+function dsCard(){if(S.lvl<40)return `<p class="sub">Двойная специализация откроется на 40 уровне: две сборки древа и переключение между ними вне боя.</p>`;const d=S.ds;if(!d)return `<div class="sk"><div class="top"><h4>Двойная специализация</h4></div><p>Две сохранённые сборки древа талантов. Переключаться можно в любой момент вне боя, бесплатно.</p><button class="btn ${S.gold>=dsCost()?'pri':''}" data-a="dsbuy" ${S.gold>=dsCost()?'':'disabled'}>Купить · ${dsCost()} зол.</button></div>`;return `<div class="row" style="gap:6px;margin:6px 0">${[0,1].map(i=>`<button class="btn ${d.on===i?'pri':''}" data-a="dsset" data-x="${i}">Сборка ${i+1}${d.on===i?' · активна':''}</button>`).join('')}</div>`}
+Object.assign(OH,{
+ dsbuy:()=>{if(S.ds||S.lvl<40||S.gold<dsCost())return;S.gold-=dsCost();S.ds={on:0,t:[S.tal,{}]};toast('Двойная специализация открыта');render()},
+ dsset:x=>{const i=+x,d=S.ds;if(!d||d.on===i||(UI.scr==='battle'&&UI.b&&!UI.b.over))return;d.t[d.on]=S.tal;S.tal=d.t[i]||{};d.on=i;const sp=Object.values(S.tal).reduce((a,v)=>a+v,0);S.tp=Math.max(0,talTotal()-sp);syncTalSk();clampHM();toast(`Сборка ${i+1} активна`);render()}
+});
+
+/* ===== ОБНОВЛЕНИЕ 15: Оракул — маг времени и судьбы ===== */
+PASN.chrono='Шанс в начале хода сократить все перезарядки на 1 ход';
+{const KEEP=['id','c','br','req','ms','rar','adv','vv','sig','ult','tal'];
+ const RWS=(id,o)=>{const s=SKM[id];if(!s)return;for(const k of Object.keys(s))if(!KEEP.includes(k))delete s[k];Object.assign(s,o)};
+ CL.orc.d='Маг времени и судьбы: ускоряет отряд, повторяет удары эхом, отматывает полученный урон и сокращает перезарядки.';
+ CTR.orc={n:'Петля времени',d:'Раз за бой смертельный удар отматывается: вы возвращаетесь к здоровью, которое было за последние 2 хода (от 25% до 60%), ослабления снимаются. Заклинания Оракула могут наносить криты.'};
+ SPC.sun={n:'Хранитель часов',d:'Ускорение отряда, эхо ударов и власть над перезарядками.'};
+ SPC.seer={n:'Ткач судеб',d:'Отмотка урона, узор и приговор судьбы.'};
+ ADV.orc.r='Маг времени: ускорение, эхо и отмотка урона';
+ ADVN.orc=['Хрономант','Владыка времени'];
+ VAR.orc.n=['Летописец рока','Вершитель судеб'];
+ VAR.orc.d={a:'Посохи и жезлы: ускорение, эхо ударов и перезарядки.',b:'Гримуары: рок, проклятия и приговор.'};
+ ARSP.orc=[['Замедление времени','stun',.15],['Эхо мгновений','heavy',.2]];
+ RWS('y1',{n:'Стрела времени',mp:6,cd:0,m:[1.45,.11]});
+ RWS('y2',{n:'Предвидение',pas:{crit:1.5,dodge:1}});
+ RWS('y3',{n:'Старение',mp:10,cd:3,m:[.6,.05],dot:[.35,.06,3],dn:'Старение'});
+ RWS('y4',{n:'Замедление времени',mp:14,cd:5,m:[.5,.04],stun:[.45,.06],deb:{k:'slow',v:[10,2],t:3}});
+ RWS('y5',{n:'Ускорение',mp:24,cd:6,team:1,self:{k:'haste',v:[1,0],t:3},self2:{k:'atkUp',v:[.1,.03],t:3}});
+ RWS('y6',{n:'Течение времени',pas:{chrono:5,cdmg:4}});
+ RWS('y7',{n:'Эхо мгновений',mp:26,cd:5,m:[1.7,.15],el:'light',echo:[.5,.06]});
+ RWS('y8',{n:'Обратный ход',mp:22,cd:6,rew:[.4,.07],cleanse:1});
+ RWS('Xorc4',{n:'Петля мгновения',mp:30,cd:7,cdr:2,shield:[.18,.03]});
+ RWS('Xorc6',{n:'Застывшее мгновение',mp:50,cd:8,m:[2,.18],el:'light',stunG:1,deb:{k:'slow',v:[15,3],t:3}});
+ const U={n:'Час судьбы',mp:50,cd:8,m:[2.6,.38],el:'light',echo:[.5,.08],cdr:3,deb:{k:'vuln',v:[.25,.05],t:4},upas:{skP:2,chrono:2}};
+ ULT.orc=U;RWS('Uorc',U);
+ const A=[{n:'Ход часов',pas:{chrono:8,skP:3}},{n:'Временной разлом',mp:36,cd:5,m:[1.8,.16],el:'light',echo:[.4,.05],shield:[.12,.02]}],
+       A2=[{n:'Вне времени',pas:{chrono:8,dodge:2}},{n:'Коллапс времени',mp:58,cd:8,m:[3.6,.3],el:'light',echo:[.5,.06],cdr:2}];
+ ADVSK.orc=A;ADVSK2.orc=A2;RWS('Aorc1p',A[0]);RWS('Aorc1a',A[1]);RWS('Aorc2p',A2[0]);RWS('Aorc2a',A2[1]);
+ /* древо талантов */
+ TCL.orc[1][0]='Петля времени';TCL.orc[1][1]='Уклонение, щиты и вторая попытка.';
+ const RN={'Щит пророка':'Щит мгновения','Бессмертный пророк':'Вторая попытка','Взгляд вперёд':'Взгляд вперёд','Звёздный щит':'Застывший щит','Неуязвимое видение':'Вне потока'};
+ for(const t of TCL.orc[1][2])if(RN[t[0]])t[0]=RN[t[0]];
+ TCL.orc[2]=['Поток времени','Ускорение, перезарядки и сила заклинаний.',[['Песок часов',{chrono:2}],['Руна силы',{intP:3}],['Устойчивость',{resP:3}],['Знамение',{skP:2}],['Миг остановки',{procStun:1.5}],['Хронист',{chrono:6,skP:6}],['Запас мгновений',{mpP:4}],['Круговорот',{regen:.3}],['Ветхость',{procWeak:2.5}],['Владыка мгновений',{chrono:5,intP:5}]]];
+ T2.orc[1]=[['Чутьё',{dodge:.8}],['Застывший щит',{shieldAmp:4}],['Благословение',{hpP:2}],['Броня веков',{magRes:2.5}],{n:'Отмотать время',mp:42,cd:7,team:1,rew:[.6,.06],shield:[.25,.04],cleanse:1}];
+ T2.orc[2]=[['Бег секунд',{chrono:1.5}],['Вечный запас',{mpP:3}],['Ось времени',{skP:1.6}],['Пыль веков',{procBlind:2}],{n:'Конец времён',mp:48,cd:7,m:[3,.26],el:'light',stunG:1,echo:[.5,.06]}];
+ RWS('Torccb',T2.orc[1][4]);RWS('Torccc',T2.orc[2][4]);
+ delete TALC.orc;
+}
+
 function mig(o){
  o.bots=o.bots||[];o.pets=o.pets||[];if(o.pet===undefined)o.pet=null;o.tal=o.tal||{};if(o.tp==null)o.tp=Math.max(0,o.lvl-1);
  o.mat=o.mat||MATS.map(()=>0);while(o.mat.length<MATS.length)o.mat.push(0);o.lk=o.lk||[];while(o.lk.length<LOCS.length)o.lk.push(0);
@@ -1294,6 +1530,9 @@ function mig(o){
  o.inv.forEach(i=>{i.e=i.e||0});o.ar.got=o.ar.got||[];o.ar.best=Math.max(o.ar.best||1000,o.ar.r);o.pm=o.pm||{};o.pmu=o.pmu||{};o.dst=o.dst||0;
  for(const k of Object.keys(o.tal))if(/^[ae]\d$/.test(k)){o.tp+=o.tal[k];delete o.tal[k]}
  {const r=ULTL.filter(l=>o.lvl>=l).length;if(r)o.sk['U'+o.cls]=r}
+ if((o.tv||0)<3&&(o.tv||0)>=2){let r=0;for(const k in o.tal)r+=o.tal[k]||0;o.talNote=o.talNote||r>0}
+ if((o.tv||0)<3){o.tal={};o.tp=Math.max(0,o.lvl-9);for(const k in o.sk)if(/^T[a-z]{3}c[abc]$/.test(k))delete o.sk[k];o.ds=null;o.tv=3;o.talNote=o.lvl>=10}
+ if((o.tv||0)<2){let r=0;for(const k in o.tal)r+=o.tal[k]||0;o.tp+=r;o.tal={};o.tv=2;o.talNote=r>0}
  o.v=4;return o}
 function load(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&CL[o.cls])return mig(o)}}catch(e){}return null}
 const need=L=>Math.round(30*L**1.5+20);
@@ -1306,7 +1545,7 @@ const tierOf=l=>{let t=0;LOCS.forEach((L,i)=>{if(!L.side&&l>=L.r[0])t=i});return
 function calc(){
  const C=CL[S.cls],L=S.lvl,g={atk:0,def:0,res:0,hp:0,mp:0,crit:0,cdmg:0,dbl:0,dodge:0,vamp:0,str:0,agi:0,int:0,vit:0},sc={};
  const p={};for(const k in PASN)p[k]=0;for(const k in FLAG)p[k]=0;
- for(const sl in S.eq){const it=S.eq[sl];if(!it||!canUse(it))continue;const st=itemStats(it);for(const k in st)g[k]=(g[k]||0)+st[k];if(it.p)for(const k in it.p)p[k]=(p[k]||0)+it.p[k]*(1+.05*it.e);if(it.set!=null)sc[it.set]=(sc[it.set]||0)+1}
+ for(const sl in S.eq){const it=S.eq[sl];if(!it||!canUse(it)||duOf(it)<=0)continue;const st=itemStats(it);for(const k in st)g[k]=(g[k]||0)+st[k];if(it.p)for(const k in it.p)p[k]=(p[k]||0)+it.p[k]*(1+.05*it.e);if(it.set!=null)sc[it.set]=(sc[it.set]||0)+1}
  const add=o=>{for(const k in o)p[k]+=o[k]};
  for(const sk of SK)if(sk.pas&&S.sk[sk.id]&&mySk(sk))for(const k in sk.pas)p[k]+=sk.pas[k]*S.sk[sk.id];
  for(const t of TALS())if(S.tal[t.id])for(const k in t.p)p[k]+=t.p[k]*S.tal[t.id];
@@ -1314,11 +1553,12 @@ function calc(){
  for(const sl in S.eq){const it=S.eq[sl];if(it&&it.cu&&canUse(it))p[it.cu.k]=(p[it.cu.k]||0)+it.cu.v;if(it&&it.bl&&canUse(it))p[it.bl.k]=(p[it.bl.k]||0)+it.bl.v}
  for(const id in sc){if(sc[id]>=2)add(SETS[id].b2);if(sc[id]>=4)add(SETS[id].b4)}
  for(const b of S.buffs)p[b.k]=(p[b.k]||0)+b.v;
+ if(p.luckAll){p.dropP+=p.luckAll;p.goldP+=p.luckAll;p.expP+=p.luckAll;p.rarP+=p.luckAll*.47}
  const pt=petObj();if(pt&&PETS[pt.type].pas){const D=PETS[pt.type].pas;for(const k in D)p[k]+=sv(D[k],pt.lvl)}
  const mt=MOUNTS.find(m=>m.id===S.mount);if(mt)for(const k in mt.b)p[k]=(p[k]||0)+mt.b[k];
  if(S.guild)for(const [l,,b] of GPERK)if(S.guild.lvl>=l)for(const k in b)p[k]=(p[k]||0)+b[k];
  for(const L in MSR)if(S.lvl>=+L)for(const k in MSR[L].p)p[k]=(p[k]||0)+MSR[L].p[k];
- if(S.adv)for(const k in ADVB[S.adv])p[k]=(p[k]||0)+ADVB[S.adv][k];if(isPw()){p.atkP=(p.atkP||0)+10;p.defP=(p.defP||0)+10}
+ if(S.adv)for(const k in ADVB[S.adv])p[k]=(p[k]||0)+ADVB[S.adv][k];if(S.adv&&S.eq.wep&&S.eq.wep.wt&&myWt().includes(S.eq.wep.wt))p.atkP=(p.atkP||0)+(S.adv>=2?12:6);if(isPw()){p.atkP=(p.atkP||0)+10;p.defP=(p.defP||0)+10}
  if(hasU('u9'))p.regen+=3;if(hasU('u11')){p.hpP+=15;p.defP+=15}
  const s={};for(const k of ['str','agi','int','vit'])s[k]=Math.round((Math.floor(C.st[k]+C.gr[k]*(L-1))+S.al[k]+g[k])*(1+(p[k+'P']||0)/100));
  const o={s,lvl:L,x:p,sets:sc};
@@ -1364,7 +1604,7 @@ function baseStats(slot,l,at,wt){const A=ARM[at]||ARM.leather;switch(slot){
 function mkItem(l,r,slot,own){
  slot=slot||pick(['wep','wep','helm','arm','glv','boot','belt','cloak','ring','neck']);
  const C=CL[S.cls];let wt,at;
- if(slot==='wep')wt=(own||R()<.4)?pick(C.wt):pick(Object.keys(WT));
+ if(slot==='wep')wt=(own||R()<.4)?pick(S.adv>=1?myWt():C.wt):pick(Object.keys(WT));
  if(ARMS.includes(slot))at=(own||R()<.4)?C.arm:pick(Object.keys(ARM));
  const b={},bs=baseStats(slot,l,at,wt);for(const k in bs)b[k]=rv(k,bs[k]*RM[r]*rnd(.9,1.1));
  const a={},pool=SPCL.filter(k=>!(k in b));
@@ -1378,7 +1618,7 @@ function mkWreath(l){const [n,c]=pick(WREATHS),r=R()<.3?4:3,o=pctAff(r,ri(1,2),[
 function mkSet(si,l){const slot=pick(ARMS),it=mkItem(l,3,slot,true);for(const k in it.b)it.b[k]=rv(k,it.b[k]*1.1);it.set=si;it.n=SETS[si].pc[slot];return it}
 function mkUnique(l,uid){const U=uid?UQM[uid]:pick(UNQ),it=mkItem(l,4,U.s,true);for(const k in it.b)it.b[k]=rv(k,it.b[k]*1.15);it.u=U.id;it.n=U.n;return it}
 function itemStats(it){const o={};for(const k in it.b)o[k]=rv(k,it.b[k]*(1+.1*it.e));for(const k in it.a)o[k]=r1((o[k]||0)+it.a[k]);return o}
-function canUse(it){const C=CL[S.cls];if(it.wt&&!C.wt.includes(it.wt))return false;if(it.at&&it.at!==C.arm)return false;return true}
+function canUse(it){const C=CL[S.cls];if(it.wt&&!(S.adv>=1?myWt():C.wt).includes(it.wt))return false;if(it.at&&it.at!==C.arm)return false;return true}
 function bestFor(it){const cs=Object.entries(CL).filter(([k])=>canUseFor(it,k));if(!it.p||!Object.keys(it.p).length)return cs.map(([,C])=>C.n);const sc=cs.map(([k,C])=>[C.n,(it.p[C.main+'P']||0)*3+(it.p.atkP||0)*2+(it.p.vitP||0)+(it.p.hpP||0)*.6+(it.p.defP||0)*(C.arm==='plate'?.8:.3)+(C.main==='int'?(it.p.mpP||0)*.6+(it.p.skP||0):(it.p.skP||0)*.4)]),mx=Math.max(...sc.map(x=>x[1]));return mx>0?sc.filter(x=>x[1]>=mx*.8).map(x=>x[0]):cs.map(([,C])=>C.n)}
 function whoCan(it){return Object.values(CL).filter(C=>(!it.wt||C.wt.includes(it.wt))&&(!it.at||it.at===C.arm)).map(C=>C.n)}
 const iname=it=>(it.e?'+'+it.e+' ':'')+it.n+(it.bl?' ✦':'')+(it.cu?' ☠':'');
@@ -1392,7 +1632,7 @@ function addItem(it){if(S.inv.length>=BAGMAX){S.gold+=price(it);return false}S.i
 function bonusText(o){return Object.keys(o).map(k=>FLAG[k]?FLAG[k]:`${PASN[k]} +${nf(r1(o[k]))}%`).join(', ')}
 
 /* ===== НАВЫКИ И ТАЛАНТЫ ===== */
-function fxText(k,v){return {thorns:`отражает ${Math.round(v*100)}% полученного урона`,riposte:`контратака на ${Math.round(v*100)}% после уклонения`,blind:`враг промахивается на ${Math.round(v*100)}% чаще`,sunder:`броня врага −${Math.round(v*100)}%`,slow:`уклонение врага −${v}%`,silence:'враг не может применять особые умения',wound:`лечение врага −${Math.round(v*100)}%`,atkUp:`+${Math.round(v*100)}% к атаке`,defUp:`+${Math.round(v*100)}% к броне и маг. защите`,critUp:`+${v}% к шансу крита`,dodgeUp:`+${v}% к уклонению`,dblUp:`+${v}% к двойному удару`,weak:`враг: −${Math.round(v*100)}% к атаке`,vuln:`враг получает +${Math.round(v*100)}% урона`}[k]}
+function fxText(k,v){return {haste:'способности перезаряжаются вдвое быстрее',thorns:`отражает ${Math.round(v*100)}% полученного урона`,riposte:`контратака на ${Math.round(v*100)}% после уклонения`,blind:`враг промахивается на ${Math.round(v*100)}% чаще`,sunder:`броня врага −${Math.round(v*100)}%`,slow:`уклонение врага −${v}%`,silence:'враг не может применять особые умения',wound:`лечение врага −${Math.round(v*100)}%`,atkUp:`+${Math.round(v*100)}% к атаке`,defUp:`+${Math.round(v*100)}% к броне и маг. защите`,critUp:`+${v}% к шансу крита`,dodgeUp:`+${v}% к уклонению`,dblUp:`+${v}% к двойному удару`,weak:`враг: −${Math.round(v*100)}% к атаке`,vuln:`враг получает +${Math.round(v*100)}% урона`}[k]}
 function skDesc(sk,rk){
  if(sk.pas)return Object.keys(sk.pas).map(k=>`${PASN[k]} +${nf(r1(sk.pas[k]*rk))}%`).join(', ');
  const p=[],el=skEl(sk);
@@ -1421,14 +1661,17 @@ function skDesc(sk,rk){
  if(sk.mburst)p.push(`тратит всю ману: урон растёт до ×${sk.mburst+1} при полной мане`);
  if(sk.revive)p.push(`поднимает павшего наёмника с ${Math.round(sv(sk.revive,rk)*100)}% здоровья; если все живы — лечит вас на 40%`);
  if(sk.doom)p.push(`через 3 хода враг получает ${Math.round(sv(sk.doom,rk)*100)}% атаки`);
+ if(sk.echo)p.push(`эхо: в следующем ходу враг снова получает ${Math.round(sv(sk.echo,rk)*100)}% нанесённого урона`);
+ if(sk.rew)p.push(`отматывает время: возвращает ${Math.round(sv(sk.rew,rk)*100)}% здоровья, потерянного за последние 2 хода (и ещё 5% сверху)`);
+ if(sk.cdr)p.push(`сокращает перезарядку остальных способностей на ${sk.cdr} ${pl(sk.cdr,TURN)} (кроме ультимейта)`);
  if(sk.pctHp)p.push(`ещё ${nf(r1(sv(sk.pctHp,rk)*100))}% макс. здоровья врага чистым уроном (по боссам и героям — четверть)`);
  if(sk.upas)p.push('пассивно: '+Object.keys(sk.upas).map(k=>`${PASN[k]} +${nf(r1(sk.upas[k]*rk))}${['crit','dodge','dbl','vamp','regen'].includes(k)?'':'%'}`).join(', '));
  const s=p.join(', ');return s[0].toUpperCase()+s.slice(1);
 }
 const rankReq=(sk,rk)=>sk.req+rk*2,skPts=sk=>skRar(sk)+1;
-function canLearn(sk){if(sk.ult)return false;const rk=S.sk[sk.id]||0;if(!mySk(sk)||rk>=5||S.sp<skPts(sk)||!isUnl(sk))return false;if(sk.br&&sk.br!==S.spec)return false;return S.lvl>=(rk?rankReq(sk,rk):sk.req)}
+function canLearn(sk){if(sk.ult||sk.tal)return false;const rk=S.sk[sk.id]||0;if(!mySk(sk)||rk>=5||S.sp<skPts(sk)||!isUnl(sk))return false;if(sk.br&&sk.br!==S.spec)return false;return S.lvl>=(rk?rankReq(sk,rk):sk.req)}
 const brSpent=b=>TALS().filter(t=>t.b===b).reduce((a,t)=>a+(S.tal[t.id]||0),0);
-function canTal(t){const rk=S.tal[t.id]||0;return S.tp>0&&rk<t.max&&brSpent(t.b)>=t.r*3}
+function canTal(t){const rk=S.tal[t.id]||0;return S.tp>0&&rk<t.max&&brSpent(t.b)>=t.r*TSTEP}
 const talDesc=(t,rk)=>bonusText(Object.fromEntries(Object.entries(t.p).map(([k,v])=>[k,FLAG[k]?1:v*rk])));
 const skCost=sk=>Math.ceil(sk.mp*3*(hasU('u7')?.75:1));
 
@@ -1461,7 +1704,7 @@ function strike(a,d,mult,o){
   dmg=dmg*tm+(X.hpDmg?a.mhp*X.hpDmg/100:0)}
  if(d.isP&&!side){if(mag&&d.x.magRes)dmg*=1-d.x.magRes/100;if(d.x.lowDef&&S.hp<d.mhp*.5)dmg*=1-d.x.lowDef/100}
  let c=R()*100<(a.crit||0)+(o.crit||0)+sumFx(a,'critUp');
- if(a.isP){if(B.ncrit||(B.first&&a.x.firstCrit)){c=true;B.ncrit=false}B.first=false;if(S.cls==='orc'){B.omen=(B.omen||0)+1;if(B.omen%4===0&&!c){c=true;log('Предзнаменование сбылось!','crit')}}}
+ if(a.isP){if(B.ncrit||(B.first&&a.x.firstCrit)){c=true;B.ncrit=false}B.first=false;}
  if(mag&&side){if(c&&a.isP&&S.cls==='orc')dmg*=1.5;c=false;dmg*=1.08+(a.crit||0)*.005}
  if(c)dmg*=(a.cdmg||150)/100;
  dmg=Math.max(1,Math.round(dmg));
@@ -1503,6 +1746,7 @@ function useSkill(P,M,sk,rk,el,f){
  if((!sk.m||hit)&&M.hp>0){
   if(sk.stunG&&M.hp>0){if(hasFx(M,'imm'))log(`${esc(M.n)} ещё не оправился и не поддаётся оглушению`,'miss');else{addFx(M,{k:'stun',t:1,n:sk.n});log(`${esc(M.n)} обездвижен!`,'crit')}}
   if(sk.burst&&M.hp>0){let t=0;for(let i=M.fx.length-1;i>=0;i--){const q=M.fx[i];if(q.k==='dot'){t+=q.v*q.t;M.fx.splice(i,1)}}if(t){const x=Math.round(t*sk.burst);M.hp=Math.max(0,M.hp-x);log(`«${esc(sk.n)}»: раны вскрыты — <b>${x}</b> урона`,'crit');fl(M,'−'+x,'crit')}}
+  if(sk.echo&&total>0){const x=Math.max(1,Math.round(total*v(sk.echo)));addFx(M,{k:'echo',v:x,t:2,n:'Эхо: '+sk.n});log(`«${esc(sk.n)}»: эхо повторит <b>${x}</b> урона в следующем ходу`,'good')}
   if(sk.doom){addFx(M,{k:'doom',v:Math.round(P.atk*vp(sk.doom)*elMul(M,el)),t:4,n:sk.n});log(`«${esc(sk.n)}»: через 3 хода рок настигнет врага`,'good')}
   if(sk.dot){const val=Math.max(1,Math.round(P.atk*vp(sk.dot)*elMul(M,el)*(1+(X.dotAmp||0)/100)));addFx(M,{k:'dot',v:val,t:sk.dot[2],n:sk.dn});log(`${esc(sk.dn)}: ${val} урона за ход, ${sk.dot[2]} ${pl(sk.dot[2],TURN)}`,'good')}
   if(sk.stun){if(hasFx(M,'imm'))log(`${esc(M.n)} ещё не оправился и не поддаётся оглушению`,'miss');else if(R()<v(sk.stun)*(M.t===3?.25:M.t===2?.5:1)){addFx(M,{k:'stun',t:1,n:'Оглушение'});log(`${esc(M.n)} оглушён!`,'crit')}}
@@ -1514,12 +1758,14 @@ function useSkill(P,M,sk,rk,el,f){
  if(sk.theal){let g=0;for(const T of allies())g+=heal(T,T.mhp*vp(sk.theal));log(`«${esc(sk.n)}»: отряд исцелён на ${g}`,'good')}
  if(sk.mres){const x=Math.round(P.mmp*sk.mres);if(P.isP)S.mp=Math.min(P.mmp,S.mp+x);else P.mp=Math.min(P.mmp,P.mp+x);log(`«${esc(sk.n)}»: +${x} маны`,'good')}
  if(sk.revive){const d=UI.b.bots.find(b=>b.hp<=0);if(d){d.hp=Math.round(d.mhp*vp(sk.revive));log(`«${esc(sk.n)}»: ${esc(d.n)} снова в строю!`,'crit')}else{const g=heal(P,P.mhp*.4);log(`«${esc(sk.n)}»: +${g} здоровья`,'good')}}
+ if(sk.rew&&P.isP){const h=(UI.b&&UI.b.hpH)||[],old=Math.max(S.hp,...h),lost=Math.max(0,old-S.hp);const g=heal(P,lost*v(sk.rew)+P.mhp*.05);log(`«${esc(sk.n)}»: время отмотано — +${g} здоровья`,'good')}
  if(sk.heal){const g=heal(P,P.mhp*vp(sk.heal));log(`«${esc(sk.n)}»: +${g} здоровья`,'good')}
  if(sk.shield){let s0=0;for(const T of TG){const s=Math.round(T.mhp*vp(sk.shield)*(1+(X.shieldAmp||0)/100));s0=s;addFx(T,{k:'shield',v:s,t:4,n:sk.n})}log(`«${esc(sk.n)}»: щит на ${s0} урона${sk.team?' каждому в отряде':''}`,'good')}
  if(sk.hot){let v0=0;for(const T of TG){const val=Math.round(T.mhp*vp(sk.hot));v0=val;addFx(T,{k:'hot',v:val,t:sk.hot[2],n:sk.n})}log(`«${esc(sk.n)}»: +${v0} здоровья за ход${sk.team?' всему отряду':''}`,'good')}
 }
 function tick(e){
  for(const f of e.fx){
+  if(f.k==='echo'&&f.t===1&&e.hp>0){e.hp=Math.max(0,e.hp-f.v);log(`${esc(f.n)} — <b>${f.v}</b> урона`,'crit');fl(e,'−'+f.v,'crit')}
   if(f.k==='doom'&&f.t===1&&e.hp>0){e.hp=Math.max(0,e.hp-f.v);log(`${esc(f.n)}: рок настиг ${esc(e.n)} — <b>${f.v}</b>`,'crit');fl(e,'−'+f.v,'crit')}
   if(f.k==='dot'&&e.hp>0){if(!e.isP&&!e.isBot&&S.cls==='nec'&&UI.b&&!UI.b.over){const g=heal(PE(),f.v*.5);if(g)log(`Пожиратель душ: +${g}`,'good')}e.hp=Math.max(0,e.hp-f.v);log(e.isP?`${esc(f.n)}: вы теряете ${f.v}`:`${esc(f.n)}: ${esc(e.n)} теряет ${f.v}`,e.isP||e.isBot?'bad':'good');fl(e,'−'+f.v,'dot');if(e.isBot&&e.hp<=0)log(`${esc(e.n)} пал!`,'bad')}
   if(f.k==='hot'&&e.hp>0){const g=heal(e,f.v);if(g)log(`${esc(f.n)}: +${g} здоровья`,'good')}
@@ -1578,8 +1824,8 @@ function monAct(){
 }
 function botAct(b){
  if(takeStun(b)){log(`${esc(b.n)} оглушён и пропускает ход`,'miss');return}
- b.t++;for(const k in b.cd)if(b.cd[k]>0)b.cd[k]--;const M=UI.b.M,rk=Math.min(5,1+Math.floor(S.lvl/10));
- const cands=hasFx(b,'silence')?[]:SK.filter(z=>z.c===b.cls&&!z.br&&!z.pas&&!z.ult&&S.lvl>=z.req&&!(b.cd[z.id]>0)&&b.mp>=z.mp*3);
+ b.t++;for(const k in b.cd)if(b.cd[k]>0)b.cd[k]=Math.max(0,b.cd[k]-1-(hasFx(b,'haste')?1:0));const M=UI.b.M,rk=Math.min(5,1+Math.floor(S.lvl/10));
+ const cands=hasFx(b,'silence')?[]:SK.filter(z=>z.c===b.cls&&!z.br&&!z.pas&&!z.ult&&!z.tal&&S.lvl>=z.req&&!(b.cd[z.id]>0)&&b.mp>=z.mp*3);
  const low=allies().sort((x,y)=>x.hp/x.mhp-y.hp/y.mhp)[0],hs=cands.find(z=>z.heal||z.hot);
  if(hs&&low&&low.hp/low.mhp<.55){b.mp-=hs.mp*3;b.cd[hs.id]=hs.cd||2;if(hs.heal){const g=heal(low,low.mhp*sv(hs.heal,rk));log(`${esc(b.n)} · ${esc(hs.n)}: ${low.isP?'вы':esc(low.n)} +${g}`,'al')}else{addFx(low,{k:'hot',v:Math.round(low.mhp*sv(hs.hot,rk)),t:hs.hot[2],n:hs.n});log(`${esc(b.n)} · ${esc(hs.n)} на ${low.isP?'вас':esc(low.n)}`,'al')}return}
  if(TANKC.includes(b.cls)&&b.t%4===1){addFx(b,{k:'taunt',v:0,t:3,n:'Провокация'});log(`${esc(b.n)}: Провокация! Враг атакует ${esc(b.n)}.`,'al')}
@@ -1598,7 +1844,7 @@ function act(kind,id){
  const B=UI.b;if(!B||B.busy||B.over)return;
  const P=PE(),M=B.M;
  if(kind==='atk')useSkill(P,M,{n:'Атака',m:[1,0]},1,CL[S.cls].bel);
- else if(kind==='sk'){const sk=SKM[id],rk=S.sk[id],cost=skCost(sk);if(!rk||B.cd[id]||hasFx(P,'silence'))return;if(S.mp<cost){const need=(cost-S.mp)*2;if(S.cls==='wlk'&&S.hp>need+1){S.hp-=need;log(`Плата кровью: −${need} здоровья`,'bad');S.mp=cost}else return}S.mp-=cost;if(sk.cd)B.cd[id]=sk.cd;useSkill(P,M,sk,rk,skEl(sk),1+(P.skP||0)/100);if(S.cls==='sha'&&M.hp>0&&!sk.hpc&&R()<.15){log('Эхо стихий!','crit');useSkill(PE(),M,{...sk,hpc:0,mburst:0},rk,skEl(sk),(1+(P.skP||0)/100)*.5)}}
+ else if(kind==='sk'){const sk=SKM[id],rk=S.sk[id],cost=skCost(sk);if(!rk||B.cd[id]||hasFx(P,'silence'))return;if(S.mp<cost){const need=(cost-S.mp)*2;if(S.cls==='wlk'&&S.hp>need+1){S.hp-=need;log(`Плата кровью: −${need} здоровья`,'bad');S.mp=cost}else return}S.mp-=cost;if(sk.cd)B.cd[id]=sk.cd;useSkill(P,M,sk,rk,skEl(sk),1+(P.skP||0)/100);if(sk.cdr){for(const k in B.cd)if(k!==id&&!(SKM[k]&&SKM[k].ult))B.cd[k]=Math.max(0,B.cd[k]-sk.cdr);log(`«${esc(sk.n)}»: перезарядки сокращены на ${sk.cdr}`,'good')}if(S.cls==='sha'&&M.hp>0&&!sk.hpc&&R()<.15){log('Эхо стихий!','crit');useSkill(PE(),M,{...sk,hpc:0,mburst:0},rk,skEl(sk),(1+(P.skP||0)/100)*.5)}}
  else if(kind==='it'){if(!useCons(id,true))return}
  else if(kind==='run'){if(B.ctx.k==='arena'){log('Вы сдались.','bad');return lose()}const ch=M.t>=2?25:Math.min(85,55+P.dodge);if(R()*100<ch){log('Вы отступили.','sys');finish();return}log('Сбежать не удалось!','bad')}
  if(M.hp<=0)return win();
@@ -1615,6 +1861,7 @@ function alliesPhase(){
 function survive(){
  if(S.hp>0)return true;const B=UI.b,c=calc();
  if(S.cls==='val'&&!B.valk){B.valk=true;S.hp=Math.round(c.mhp*.25);addFx(PE(),{k:'atkUp',v:.5,t:4,n:'Зов Вальхаллы'});log('Зов Вальхаллы: вы встаёте с колен!','crit');fl(PE(),'ВАЛЬХАЛЛА','heal');return true}
+ if(S.cls==='orc'&&!B.loop){B.loop=true;const old=Math.max(0,...(B.hpH||[]));S.hp=Math.round(Math.min(c.mhp*.6,Math.max(c.mhp*.25,old)));const F=B.fx;for(let i=F.length-1;i>=0;i--)if(!GOOD.includes(F[i].k))F.splice(i,1);log('Петля времени: смертельный удар отмотан назад!','crit');fl(PE(),'ПЕТЛЯ','heal');return true}
  if(c.x.undying&&!B.und){B.und=true;S.hp=Math.round(c.mhp*.2);log('Бессмертный: вы отказываетесь умирать!','crit');fl(PE(),'ЖИВ','heal');return true}
  if(hasU('u2')&&!B.rev){B.rev=true;S.hp=Math.round(c.mhp*.4);log('Кольцо Феникса: вы восстаёте из пепла!','crit');fl(PE(),'ФЕНИКС','heal');return true}
  return false;
@@ -1627,17 +1874,18 @@ function enemyPhase(){
  if(!survive())return lose();
  const P=PE();
  if(S.cls==='pri'&&!B.mercy&&S.hp<P.mhp*.3){B.mercy=true;const g=heal(P,P.mhp*.3);log(`Милосердие: +${g} здоровья`,'crit')}
- for(const k in B.cd)if(B.cd[k]>0)B.cd[k]--;
+ {const hs=hasFx(P,'haste'),ch=(P.x.chrono||0)>0&&R()*100<P.x.chrono,any=Object.keys(B.cd).some(k=>B.cd[k]>1);for(const k in B.cd)if(B.cd[k]>0){const u=SKM[k]&&SKM[k].ult;B.cd[k]=Math.max(0,B.cd[k]-1-(hs&&!u?1:0)-(ch&&!u?1:0))}if(ch&&any)log('Течение времени: перезарядки сократились','good')}
  S.mp=Math.min(P.mmp,S.mp+Math.max(1,Math.round(P.mmp*P.mpR/100))+P.mpReg);
  heal(P,P.mhp*(1+P.x.regen+(S.cls==='dru'?2:0))/100+P.hpReg);if(P.x.bleedSelf>0&&S.hp>1){const d=Math.max(1,Math.round(P.mhp*P.x.bleedSelf/100));S.hp=Math.max(1,S.hp-d);log(`Проклятие крови: −${d} здоровья`,'bad')}if(S.cls==='dru')S.mp=Math.min(P.mmp,S.mp+Math.round(P.mmp*.02));B.turn=(B.turn||0)+1;
  tick(P);if(!survive())return lose();
  for(const b of B.bots)if(b.hp>0){tick(b);b.mp=Math.min(b.mmp,b.mp+Math.max(1,Math.round(b.mmp*(CL[b.cls].main==='int'?1.75:1)/100)))}
+ B.hpH=(B.hpH||[]).concat(S.hp).slice(-3);
  if(takeStun(P)){log('Вы оглушены и пропускаете ход!','bad');render();setTimeout(alliesPhase,650);return}
  B.busy=false;render();
 }
 function lvlMod(m){const d=m-S.lvl;if(d>=0)return Math.min(1.5,1+d*.1);return d>=-4?1:Math.max(.2,1+(d+4)*.2)}
 function tickBuffs(){S.buffs.forEach(b=>b.left--);S.buffs=S.buffs.filter(b=>b.left>0)}
-function gainExp(x){let ups=0;if(S.lvl>=MAXL)return 0;S.exp+=x;while(S.lvl<MAXL&&S.exp>=need(S.lvl)){S.exp-=need(S.lvl);S.lvl++;S.fp+=2;S.sp+=1;S.tp+=1;ups++;if(S.lvl%10===0&&S.lvl>(S.msc||0)){const m=msGrant(S.lvl,S);S.msc=S.lvl;if(m.length)(S.msq=S.msq||[]).push([S.lvl,m])}}if(S.lvl>=MAXL)S.exp=0;if(ups){CS.lastT=0;ensureUlt();lvlMercs()}return ups}
+function gainExp(x){let ups=0;if(S.lvl>=MAXL){const g=xpGold(x);if(g>0){S.gold+=g;UI.xpg=(UI.xpg||0)+g}return 0}S.exp+=x;while(S.lvl<MAXL&&S.exp>=need(S.lvl)){S.exp-=need(S.lvl);S.lvl++;S.fp+=2;S.sp+=1;if(S.lvl>=10)S.tp+=1;ups++;if(S.lvl%10===0&&S.lvl>(S.msc||0)){const m=msGrant(S.lvl,S);S.msc=S.lvl;if(m.length)(S.msq=S.msq||[]).push([S.lvl,m])}}if(S.lvl>=MAXL)S.exp=0;if(ups){CS.lastT=0;ensureUlt();syncTalSk();lvlMercs()}return ups}
 const petNeed=l=>Math.round(120*l**1.6);
 function syncBots(mode){const dead=[];for(const b of UI.b.bots){const r=b.ref;if(b.grp)continue;r.mp=Math.max(0,Math.round(b.mp));if(b.hp<=0&&S.bots.includes(r)){dead.push(r);continue}r.hp=b.hp<=0?Math.round(b.mhp*.3):mode==='win'?Math.min(b.mhp,Math.round(b.hp+b.mhp*.15)):mode==='lose'?Math.round(b.mhp*.5):b.hp}
  if(dead.length){ensureTav();for(const r of dead){S.bots=S.bots.filter(z=>z!==r);delete r.trip;S.tav.list.push({id:r.id,cls:r.cls,n:r.n,look:r.look,rank:r.rank,eq:r.eq||{},fallen:1})}const nm=dead.map(r=>esc(r.n)).join(', ');log(`Павшие наёмники покидают отряд: ${nm}. Они вернулись в таверну — их можно нанять снова.`,'bad');setTimeout(()=>toast(`Пали в бою: ${nm}. Наёмники вернулись в таверну`),300)}}
@@ -1647,8 +1895,8 @@ function rollTome(ch,res){if(R()>=ch)return false;const c=SK.filter(s=>mySk(s)&&
 function win(){
  const B=UI.b,M=B.M,T=TIER[M.t],c=calc(),x=c.x,ctx=B.ctx;B.over=true;B.busy=false;
  const res={k:'win',exp:0,gold:0,loot:[],extra:[],ups:0};
- if(ctx.k==='arena'){const dr=ri(8,14),pts=ri(2,3),g=10+S.lvl*3;if(R()<.08){const it=mkItem(S.lvl,R()<.25?3:2,null,true);it.e=ri(1,3);if(addItem(it))res.extra.push(`Трофей арены: ${iname(it)}`)}S.ar.r+=dr;S.ar.best=Math.max(S.ar.best||1000,S.ar.r);S.ar.pts+=pts;S.ar.w++;S.gold+=g;qEv('arena');S.hp=B.keep[0];S.mp=B.keep[1];res.arena={dr,pts};res.gold=g;B.res=res;log(`Победа на арене! +${dr} рейтинга, +${pts} знаков славы.`,'sys');save();render();return}
- syncBots('win');
+ if(ctx.k==='arena'){const dr=ri(8,14),pts=ri(2,3),g=gbP(6);if(R()<.08){const it=mkItem(S.lvl,R()<.25?3:2,null,true);it.e=ri(1,3);if(addItem(it))res.extra.push(`Трофей арены: ${iname(it)}`)}S.ar.r+=dr;S.ar.best=Math.max(S.ar.best||1000,S.ar.r);S.ar.pts+=pts;S.ar.w++;arWeek().n++;S.gold+=g;qEv('arena');S.hp=B.keep[0];S.mp=B.keep[1];res.arena={dr,pts};res.gold=g;B.res=res;log(`Победа на арене! +${dr} рейтинга, +${pts} знаков славы.`,'sys');save();render();return}
+ syncBots('win');if(ctx.k!=='adv')wearEq(.2);
  const pen=ctx.k==='hunt'?1-.1*B.bots.length:1;
  res.exp=Math.max(1,Math.min(need(S.lvl),Math.round(need(S.lvl)*expRate(S.lvl)*T.exp/100*(M.lvl<S.lvl?.1:Math.min(1.5,1+.1*(M.lvl-S.lvl)))*(1+x.expP/100)*pen*(M.champ?2:1)*(M.mid?1.7:1)*(1+stB()/100)*mobXF(S.lvl)*(M.xk||1))));
  res.gold=Math.round((2+M.lvl*1.1)*T.gold*rnd(.8,1.2)*(1+x.goldP/100)*pen*(M.champ?3:1)*(M.mid?1.6:1)*(ctx.k==='hunt'&&LOCS[S.loc].pw?1.3:1)*(M.xk||1));
@@ -1667,7 +1915,7 @@ function win(){
  if(M.champ){giveItem(mkItem(M.lvl,Math.max(1,rollR(w))),res);S.cnt.champ=(S.cnt.champ||0)+1;qEv('champ',S.loc)}
  if(ctx.k==='hunt'&&LOCS[S.loc].pw&&R()<.2)giveItem(mkItem(M.lvl,Math.max(1,rollR(w))),res);
  if(ctx.k==='hunt'&&M.bn){qEv('mob',S.loc,M.bn);if(M.mid)qEv('mid',S.loc)}
- if(ctx.k==='adv'){S.adv=ctx.lv;for(const s of SK)if(s.adv===ctx.lv&&s.c===S.cls&&!S.sk[s.id])S.sk[s.id]=1;res.chest='Повышение класса';res.extra.push(`<b style="color:var(--br)">Вы теперь — ${ADVN[S.cls][ctx.lv-1]}!</b> Открыты новые способности, все характеристики +${ctx.lv===1?5:10}%${ctx.lv===2?', атака и здоровье +5%':''}`)}
+ if(ctx.k==='adv'){const v=ctx.v||'a';S.adv=ctx.lv;if(ctx.lv===1)S.av1=v;else S.av2=v;for(const s of SK)if(s.adv===ctx.lv&&s.c===S.cls){if((s.vv||'a')===v){if(!S.sk[s.id])S.sk[s.id]=1}else delete S.sk[s.id]}const uw=unequipBadWep();res.chest='Повышение класса';res.extra.push(`<b style="color:var(--br)">Вы теперь — ${varName(S.cls,ctx.lv,v)}!</b> Открыты новые способности, все характеристики +${ctx.lv===1?5:10}%${ctx.lv===2?', атака и здоровье +5%':''}. Оружие пути: ${myWt().map(w=>WT[w].n).join(', ')}${uw?' — прежнее оружие снято в сумку':''}.`)}
  if(M.mimic)giveItem(mkItem(M.lvl,Math.max(2,rollR(w))),res);
  if(M.gob){const g=S.lvl*60;S.gold+=g;res.extra.push(`<b style="color:#ffd36b">Мешок гоблина: ${g} золота</b>`);if(S.lvl>=50){const q=ri(3,6);S.stones+=q;res.extra.push(`Камни силы ×${q}`)}else{S.it.sc++;res.extra.push('Свиток заточки')}}
  if(ctx.tr){qEv('dig');res.chest='Клад';giveItem(mkItem(M.lvl,rollR([0,30,45,20,5])),res);const g=S.lvl*80;S.gold+=g;res.extra.push(`Золото клада: ${g}`);rollTome(.05,res);if(S.lvl>=50){const q=ri(3,8);S.stones+=q;res.extra.push(`Камни силы ×${q}`)}}
@@ -1695,7 +1943,7 @@ function win(){
   if(Rd.lvl>=50&&S.lvl>=50&&R()<.008)giveItem(mkWing(Rd.lvl+2),res);
  }
  tickBuffs();
- res.ups=gainExp(res.exp);
+ res.ups=gainExp(res.exp);if(UI.xpg){res.extra.push(`Опыт обращён в золото: +${UI.xpg}`);UI.xpg=0}
  const pt=petObj();if(pt&&pt.lvl<10){pt.exp+=res.exp;while(pt.lvl<10&&pt.exp>=petNeed(pt.lvl)){pt.exp-=petNeed(pt.lvl);pt.lvl++;res.extra.push(`${PETS[pt.type].n} достиг ${pt.lvl} ур.`)}if(pt.lvl>=10)pt.exp=0}
  const c2=calc();
  if(res.ups){S.hp=c2.mhp;S.mp=c2.mmp;S.bots.forEach(b=>{b.hp=botStats(b).mhp})}else{S.hp=Math.min(c2.mhp,S.hp+Math.round(c2.mhp*(ctx.k==='dung'?.08:.05)));S.mp=Math.min(c2.mmp,S.mp+Math.round(c2.mmp*.08))}
@@ -1706,8 +1954,8 @@ function lose(){
  if(B.ctx.k==='arena'){S.ar.r=Math.max(0,S.ar.r-10);S.ar.l++;S.hp=B.keep[0];S.mp=B.keep[1];B.res={k:'lose',arena:1};log('Поражение на арене.','bad');save();render();return}
  if(B.ctx.k==='wb'&&S.wb){syncBots('lose');const dealt=Math.max(0,Math.round(B.wb0-B.M.hp));S.wb.hp=Math.max(1,Math.round(B.M.hp));const g=Math.round(dealt/B.M.mhp*S.lvl*200);S.gold+=g;const c=calc();S.hp=Math.round(c.mhp*.3);S.mp=Math.round(c.mmp*.3);B.res={k:'lose',wb:g,dealt};log('Гигант отбросил вас.','bad');save();render();return}
  syncBots('lose');S.streak=0;
- const le=Math.min(S.exp,Math.round(need(S.lvl)*.08)),lg=Math.floor(S.gold*.1);
- S.exp-=le;S.gold-=lg;S.buffs=[];S.deaths++;
+ const le=Math.min(S.exp,Math.round(need(S.lvl)*.08)),lg=0;wearEq(10);
+ S.exp-=le;S.buffs=[];S.deaths++;
  const c=calc();S.hp=Math.round(c.mhp*.5);S.mp=Math.round(c.mmp*.5);
  B.res={k:'lose',le,lg};log('Вы пали в бою…','bad');save();render();
 }
@@ -1904,8 +2152,8 @@ function worldMap(){
 }
 /* ===== ВИД: ОБЩЕЕ ===== */
 const bar=(v,m,c,lab)=>`<div class="bar ${c}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i><span>${lab||`${c==='mp'?'MP':c==='xp'?'EXP':'HP'} ${Math.round(v)} / ${m}`}</span></div>`;
-function strip(){const c=calc();return `<div class="strip"><div class="mw xs">${pHead(S.look,S.cls)}</div><div class="si"><div class="sn"><b>${esc(S.name)}</b>${S.title&&ACHM[S.title]?` <span style="color:var(--br)">«${ACHM[S.title].t}»</span>`:''} · ${clsName(S.cls,S.adv)}${S.spec?' · '+SPC[S.spec].n:''} · ур. ${S.lvl}${(S.streak||0)>=3?` · <span style="color:#ffb347">серия ${S.streak}</span>`:''}</div>${bar(S.hp,c.mhp,'hp')}${bar(S.mp,c.mmp,'mp')}${bar(S.exp,need(S.lvl),'xp',S.lvl>=MAXL?'Максимальный уровень':`EXP ${S.exp} / ${need(S.lvl)}`)}</div><div class="gold">${S.gold}<small>золота</small></div></div>`}
-const GOOD=['thorns','riposte','atkUp','defUp','critUp','dodgeUp','dblUp','hot','shield','imm','taunt'];
+function strip(){const c=calc();return `<div class="strip"><div class="mw xs">${pHead(S.look,S.cls)}</div><div class="si"><div class="sn"><b>${esc(S.name)}</b>${S.title&&ACHM[S.title]?` <span style="color:var(--br)">«${ACHM[S.title].t}»</span>`:''} · ${clsName(S.cls,S.adv,myV())}${S.spec?' · '+SPC[S.spec].n:''} · ур. ${S.lvl}${(S.streak||0)>=3?` · <span style="color:#ffb347">серия ${S.streak}</span>`:''}</div>${bar(S.hp,c.mhp,'hp')}${bar(S.mp,c.mmp,'mp')}${bar(S.exp,need(S.lvl),'xp',S.lvl>=MAXL?'Максимальный уровень':`EXP ${S.exp} / ${need(S.lvl)}`)}</div><div class="gold">${S.gold}<small>золота</small></div></div>`}
+const GOOD=['thorns','riposte','atkUp','defUp','critUp','dodgeUp','dblUp','hot','shield','imm','taunt','haste'];
 const chips=e=>e.fx.map(f=>{const DL={wound:'лечение',sunder:'броня',blind:'точность'},lab=f.k==='shield'?`${f.n} ${f.v}`:f.k==='dot'?`${f.n} ${f.v}/ход`:DL[f.k]?`${f.n}: ${DL[f.k]} −${Math.round(f.v*100)}%`:f.k==='slow'?`${f.n}: уклонение −${f.v}%`:f.k==='silence'?`${f.n}: немота`:f.n;const t=f.t>50?'':` · ${f.t}`;return `<span class="chip ${GOOD.includes(f.k)?'g':'b'}">${esc(lab)}${t}</span>`}).join('');
 const seg=(key,cur,items)=>`<div class="seg" role="tablist">${items.map(([v,l])=>`<button role="tab" aria-selected="${v===cur}" class="${v===cur?'on':''}" data-a="seg" data-x="${key}:${v}">${l}</button>`).join('')}</div>`;
 const elList=a=>a.map(e=>e==='phys'?'физ. урон':ELN[e].toLowerCase()).join(', ');
@@ -1933,7 +2181,7 @@ function vTown(){
  if(SK.some(s=>mySk(s)&&canLearn(s)))n.push(`<button class="note" data-a="go" data-x="skills">Можно изучить навык (очков: ${S.sp})</button>`);
  {const E=curEv();if(E)n.push(`<button class="note" data-a="go" data-x="fair" style="border-color:${E.col}">Праздник «${E.n}»: с врагов падают ${E.cur.toLowerCase()} — загляните на ярмарку</button>`);const w=wbNow();if(w.on&&!(S.wb&&S.wb.key===w.key&&S.wb.dead))n.push(`<button class="note" data-a="wbview">Мировой босс ${WB[w.i].n} в мире ещё ${Math.ceil(w.left/60)} мин</button>`);if(S.bots.some(b=>b.trip&&S.play>=b.trip.at+b.trip.dur))n.push(`<button class="note" data-a="go" data-x="tavern">Наёмник вернулся из экспедиции</button>`)}
  if(S.wheel!==new Date().toISOString().slice(0,10))n.push(`<button class="note" data-a="go" data-x="wheel">Колесо фортуны: бесплатное вращение ждёт</button>`);
- if(S.daily!==new Date().toISOString().slice(0,10))n.push(`<button class="note" data-a="daily">Ежедневная награда, день ${dNext()} из 7 — забрать${dNext()===7?" (сундук недели!)":""}</button>`);
+ if(S.daily!==new Date().toISOString().slice(0,10))if(S.talNote)n.push(`<button class="note" data-a="talnote">Древо талантов обновлено: три ветки по 10 талантов, очки возвращены — распределите их</button>`);if(eqWorn()<30&&repCost())n.push(`<button class="note" data-a="repair">Снаряжение изношено — починить за ${repCost()} зол.</button>`);n.push(`<button class="note" data-a="daily">Ежедневная награда, день ${dNext()} из 7 — забрать${dNext()===7?" (сундук недели!)":""}</button>`);
  if(qReady())n.push(`<button class="note" data-a="go" data-x="quests">Есть выполненные задания — заберите награду</button>`);
  const st={guild:S.guild?`«${esc(S.guild.n)}», ${S.guild.lvl} ур.`:'с 10 ур.',work:`выносл. ${S.stam}/${STAMX}`,stable:S.mount?MOUNTS.find(m=>m.id===S.mount).n:'нет зверя',fair:curEv()?'идёт праздник!':'сезонная',wheel:S.wheel!==new Date().toISOString().slice(0,10)?'бесплатно!':'за золото',home:`${S.store.length}/${STOREMAX}`,tavern:`отряд ${partyB().length}/${PARTY}`,quests:qReady()?'есть награды!':`${S.q.length} заданий`,shop:'зелья и свитки',forge:'ковка и разбор',temple:`активно ${S.buffs.length}`,arena:`рейтинг ${S.ar.r}`,stones:S.lvl>=50?`камней ${S.stones}`:'с 50 ур.',pets:petObj()?PETS[petObj().type].n:'нет'};
  return strip()+`<h1 class="h">Эларион</h1><p class="lead">Последний город древнего царства. Нажмите на здание на карте или в списке. Удерживайте, чтобы узнать подробности.</p>${n.join('')}${storyCard()}${townMap()}
@@ -2006,7 +2254,7 @@ function vRes(){
  }
  if(r.k==='lose'&&r.arena)return `<div class="card res lose"><h2>Поражение на арене</h2><p>−10 рейтинга (теперь ${S.ar.r}). Знаки славы за поражение не даются, опыт и золото не теряются.</p><div class="acts"><button class="btn pri" data-a="arenago">Реванш</button><button class="btn" data-a="go" data-x="arena">К арене</button></div></div>`;
  if(r.wb!=null)return `<div class="card res ${r.k==='lose'?'lose':''}"><h2>${r.k==='lose'?'Гигант отбросил вас':'Вы отступили'}</h2><p>Нанесено урона: ${r.dealt} — награда ${r.wb} золота. Здоровье босса сохранено, возвращайтесь, пока он здесь.</p><div class="acts"><button class="btn pri" data-a="wbview">К мировому боссу</button><button class="btn" data-a="go" data-x="town">В город</button></div></div>`;
- if(r.k==='lose')return `<div class="card res lose"><h2>Поражение</h2><p>Жрецы вернули вас в город. Потеряно ${r.le} опыта и ${r.lg} золота, благословения рассеялись. Павшие наёмники покинули отряд и вернулись в таверну.</p><button class="btn pri wide" data-a="go" data-x="town">В город</button></div>`;
+ if(r.k==='lose')return `<div class="card res lose"><h2>Поражение</h2><p>Жрецы вернули вас в город. Потеряно ${r.le} опыта, снаряжение повреждено на 10% (ремонт сейчас: ${repCost()} золота), благословения рассеялись. Павшие наёмники покинули отряд и вернулись в таверну.</p><button class="btn pri wide" data-a="go" data-x="town">В город</button></div>`;
  if(r.gob)return `<div class="card res"><h2>Гоблин сбежал!</h2><p class="sub">Золотой гоблин скрылся со своим мешком. Серия побед не прервалась.</p><div class="acts"><button class="btn pri" data-a="hunt">Искать врага</button><button class="btn" data-a="go" data-x="town">В город</button></div></div>`;
  return `<div class="card res"><h2>Отступление</h2><p class="sub">Вы ушли из боя без награды. Серия побед прервана.</p><div class="acts">${ctx.k==='hunt'?'<button class="btn pri" data-a="hunt">Искать другого врага</button>':''}<button class="btn" data-a="go" data-x="town">В город</button></div></div>`;
 }
@@ -2043,7 +2291,7 @@ function skCard(s){
  ${lockBr||!un?'':rk<5?`<button class="btn ${canLearn(s)?'pri':''}" data-a="learn" data-x="${s.id}" ${canLearn(s)?'':'disabled'}>${rk?'Улучшить':'Изучить'} — ${skPts(s)} ${pl(skPts(s),['очко','очка','очков'])}${S.lvl<nxt?` · нужен ${nxt} ур.`:''}</button>`:'<span class="sub">Максимальный ранг</span>'}</div>`;
 }
 function vSkillsCls(){
- const C=CL[S.cls],base=SK.filter(s=>s.c===S.cls&&!s.br&&!s.ms&&!s.adv&&!s.sig&&!s.ult);
+ const C=CL[S.cls],base=SK.filter(s=>s.c===S.cls&&!s.br&&!s.ms&&!s.adv&&!s.sig&&!s.ult&&!s.tal);
  let spec='';
  if(S.spec)spec=`<div class="sec"><h3>${SPC[S.spec].n}</h3><p class="sub">${SPC[S.spec].d}</p><div class="skl">${SK.filter(s=>s.br===S.spec).map(skCard).join('')}</div></div>`;
  else spec=`<div class="sec"><h3>Вторая профессия</h3><p class="sub">${S.lvl>=10?'Выберите путь. Выбор окончательный.':'Откроется на 10 уровне. Ветки можно изучить заранее.'}</p><div class="spc">${C.sp.map(k=>`<div class="card"><h3>${SPC[k].n}</h3><p class="sub">${SPC[k].d}</p><div class="skl">${SK.filter(s=>s.br===k).map(s=>`<div class="sk lk" style="border-left:3px solid ${SRC[skRar(s)]}"><h4>${s.n}</h4><p>${skDesc(s,1)}</p><div class="sub"><b style="color:${SRC[skRar(s)]}">${SRAR[skRar(s)]}</b> · с ${s.req} ур. · ${isUnl(s)?'<span class="up">книга найдена</span>':'нужна книга'}</div></div>`).join('')}</div>${S.lvl>=10?`<button class="btn pri wide" data-a="spec" data-x="${k}">Стать: ${SPC[k].n}</button>`:''}</div>`).join('')}</div></div>`;
@@ -2054,8 +2302,8 @@ function vSkillsCls(){
 }
 function vTal(){
  const TB0=TALBS(),b=TB0[UI.tb]?UI.tb:'ca',sp=brSpent(b),cost=S.lvl*50,all=Object.values(S.tal).reduce((a,x)=>a+x,0);
- const tiers=[0,1,2,3].map(r=>{const nd=r*3,open=sp>=nd;return `<div class="tier">${r===3?'Высший талант':'Ступень '+(r+1)}${r?` · нужно ${nd} очков в ветке`:''}</div><div class="skl">${TALS().filter(t=>t.b===b&&t.r===r).map(t=>{const rk=S.tal[t.id]||0;return `<div class="sk ${r===3?'ult':''} ${open?'':'lk'}"><div class="top"><h4>${t.n}</h4>${rk5(rk,t.max)}</div><p>${rk?`<b>Сейчас:</b> ${talDesc(t,rk)}`:talDesc(t,1)}</p>${rk&&rk<t.max?`<p>Далее: ${talDesc(t,rk+1)}</p>`:''}${rk<t.max?`<button class="btn ${canTal(t)?'pri':''}" data-a="talup" data-x="${t.id}" ${canTal(t)?'':'disabled'}>${rk?'Улучшить':'Изучить'} — 1 очко</button>`:'<span class="sub">Максимум</span>'}</div>`}).join('')}</div>`}).join('');
- return `<p class="sub">Очки древа: <b style="color:var(--br)">${S.tp}</b> — по одному за каждый уровень после первого. Первые две ветки свои у каждого класса, третья — «Удача» — общая. На все таланты очков не хватит, выбирайте путь.</p>
+ const tiers=[0,1,2,3,4,5,6,7,8,9,10].filter(r=>TALS().some(t=>t.b===b&&t.r===r)).map(r=>{const nd=r*TSTEP,open=sp>=nd;return `<div class="tier">${r===10?'Вершина ветки':'Ступень '+(r+1)}${r?` · нужно ${nd} очков в ветке`:''}</div><div class="skl">${TALS().filter(t=>t.b===b&&t.r===r).map(t=>{const rk=S.tal[t.id]||0;return `<div class="sk ${r===10?'ult':''} ${open?'':'lk'}"><div class="top"><h4>${t.n}</h4>${rk5(rk,t.max)}</div><p>${rk?`<b>Сейчас:</b> ${talDesc2(t,rk)}`:talDesc2(t,1)}</p>${rk&&rk<t.max?`<p>Далее: ${talDesc2(t,rk+1)}</p>`:''}${rk<t.max?`<button class="btn ${canTal(t)?'pri':''}" data-a="talup" data-x="${t.id}" ${canTal(t)?'':'disabled'}>${rk?'Улучшить':'Изучить'} — 1 очко</button>`:'<span class="sub">Максимум</span>'}</div>`}).join('')}</div>`}).join('');
+ return `<p class="sub">Очки древа: <b style="color:var(--br)">${S.tp}</b> — по одному за каждый уровень с 10-го, к 100 уровню их 91. Как в Wrath of the Lich King: у класса три ветки по 15 талантов и 11 ступеней. Каждые 5 очков в ветке открывают следующую ступень, а вершина ветки — особая способность — открывается за 50 очков. Взять всё нельзя: выберите основную ветку. Удача — в храме.</p>${dsCard()}<p class="sub"></p>
  ${seg('tb',b,Object.entries(TB0).map(([k,v])=>[k,`${v.n} · ${brSpent(k)}`]))}<p class="sub">${TB0[b].d}</p>${tiers}
  <button class="btn wide" data-a="restal" ${all>0&&S.gold>=cost?'':'disabled'} style="margin-top:12px">Сбросить древо за ${cost} золота</button>`;
 }
@@ -2077,14 +2325,14 @@ function vShop(){
  return strip()+`<h2 class="h">Лавка торговца</h2><p class="sub">У вас ${S.gold} золота.</p><div class="skl">${SHOP.map(s=>{const p=s.p();return `<div class="sk wi">${ctile(s.id,S.it[s.id])}<div><div class="top"><h4>${s.n}</h4><span class="lv">${p} зол.</span></div><p>${s.d}</p><div class="row"><button class="btn pri" data-a="buy" data-x="${s.id}" data-n="1" ${S.gold>=p&&!(s.id==='box'&&S.lvl>=50)?'':'disabled'}>${s.id==='box'&&S.lvl>=50?'С 50 ур. — только за камни':'Купить'}</button>${s.id!=='box'&&s.id!=='bsc'?`<button class="btn" data-a="buy" data-x="${s.id}" data-n="5" ${S.gold>=p*5?'':'disabled'}>×5 за ${p*5}</button>`:''}</div></div></div>`}).join('')}</div><button class="btn wide" data-a="go" data-x="town">В город</button>`;
 }
 const bprice=()=>20+S.lvl*8;
-const hireCost=o=>Math.round((500+S.lvl*30)*3*(1+o.rank*.4)),rankCost=b=>(b.rank+1)*400+S.lvl*40;
+const hireCost=o=>Math.round(gbP(60)*(1+o.rank*.4)*(o.fallen?.5:1)),rankCost=b=>(b.rank+1)*400+S.lvl*40;
 function ensureTav(){if(!S.tav||S.play-S.tav.at>=TAVREF){const keep=S.tav?S.tav.list.filter(o=>o.fallen):[];const used=S.bots.map(b=>b.n).concat(keep.map(o=>o.n)),pool=BNAMES.filter(n=>!used.includes(n)),list=[];for(let i=0;i<4;i++){const n=pool.length?pool.splice(Math.floor(R()*pool.length),1)[0]:pick(BNAMES);const cls=pick(Object.keys(CL)),rank=R()<.15?2:R()<.45?1:0;list.push({id:S.uid++,cls,n,look:randLook(),rank,eq:mercGear(cls,rank)})}S.tav={at:S.play,list:keep.concat(list)}}}
 const tripRow=b=>{const tr=b.trip;if(tr){const back=S.play>=tr.at+tr.dur;return `<p class="sub" style="color:var(--br)">${back?'Вернулся из экспедиции с добычей!':`В экспедиции, вернётся через ${mmss(tr.at+tr.dur-S.play)} игры`}</p>${back?`<div class="row"><button class="btn pri" data-a="tripend" data-x="${b.id}">Забрать добычу</button></div>`:''}`}return b.party?'':`<div class="row"><span class="sub" style="align-self:center">Экспедиция:</span>${TRIPS.map(([d,l])=>`<button class="btn" data-a="tripgo" data-x="${b.id}:${d}">${l}</button>`).join('')}</div>`};
 function vTavern(){
  ensureTav();const pb=partyB().length,left=Math.max(0,TAVREF-(S.play-S.tav.at));
  const mine=S.bots.map(b=>{const s=botStats(b);return `<div class="sk"><div class="me" style="gap:10px"><div class="mw sm">${pHead(b.look,b.cls,'y')}</div><div class="si"><div class="top"><h4>${esc(b.n)} · ${CL[b.cls].n} · ${S.lvl} ур.</h4>${rk5(b.rank,5)}</div><p>Здоровье ${Math.round(b.hp)} / ${s.mhp} · мана ${Math.round(b.mp??s.mmp)} / ${s.mmp} · атака ${s.atk} · броня ${s.def}</p></div></div>${tripRow(b)}<div class="row"><button class="btn" data-a="merc" data-x="${b.id}">Снаряжение</button><button class="btn ${b.party?'':'pri'}" data-a="party" data-x="${b.id}" ${(!b.party&&pb>=PARTY)||b.trip?'disabled':''}>${b.party?'Убрать из отряда':'В отряд'}</button>${b.rank<5?`<button class="btn" data-a="brank" data-x="${b.id}" ${S.gold>=rankCost(b)?'':'disabled'}>Звание +1 за ${rankCost(b)}</button>`:''}<button class="btn red" data-a="fire" data-x="${b.id}">Уволить</button></div></div>`}).join('');
  const c0=calc(),full=S.hp>=c0.mhp&&S.mp>=c0.mmp&&S.bots.every(b=>b.hp>=botStats(b).mhp);
- return strip()+`<h2 class="h">Таверна «Бронзовый кубок»</h2><div class="card sec"><h3>Отдых у очага</h3><p class="sub">Полностью восстанавливает здоровье и ману вам и наёмникам. Цена — 5% вашего золота и ещё 4% за каждого наёмника в отряде.</p><button class="btn pri" data-a="rest" ${full||S.gold<restCost()?'disabled':''}>${full?'Все полны сил':`Отдохнуть · ${restCost()} зол.`}</button></div><p class="lead">Наёмники — герои любого из ${Object.keys(CL).length} классов. Их уровень всегда равен вашему, снаряжение подтягивается к нему же. Павший в бою наёмник покидает отряд и возвращается в таверну — его придётся нанять снова. Наёмники тратят ману на способности своего класса, а латники притягивают удары врага. Каждое звание даёт +10% к силе. В отряде до ${PARTY} бойцов. Наёмников вне отряда можно отправить в экспедицию — они вернутся с золотом, материалами, травами, рудой и иногда с вещами.</p>
+ return strip()+`<h2 class="h">Таверна «Бронзовый кубок»</h2><div class="card sec"><h3>Отдых у очага</h3><p class="sub">Полностью восстанавливает здоровье и ману вам и наёмникам. Цена — 5% вашего золота и ещё 4% за каждого наёмника в отряде.</p><button class="btn pri" data-a="rest" ${full||S.gold<restCost()?'disabled':''}>${full?'Все полны сил':`Отдохнуть · ${restCost()} зол.`}</button>${repairBtn()}</div><p class="lead">Наёмники — герои любого из ${Object.keys(CL).length} классов. Их уровень всегда равен вашему, снаряжение подтягивается к нему же. Павший в бою наёмник покидает отряд и возвращается в таверну — его придётся нанять снова. Наёмники тратят ману на способности своего класса, а латники притягивают удары врага. Каждое звание даёт +10% к силе. В отряде до ${PARTY} бойцов. Наёмников вне отряда можно отправить в экспедицию — они вернутся с золотом, материалами, травами, рудой и иногда с вещами.</p>
  ${seg('tvt',UI.tvt||'hire',[['hire','Ищут работу'],['mine','Мои наёмники']])}
  <div class="sec" ${(UI.tvt||'hire')==='mine'?'':'hidden'}><div class="lh"><h3>Ваши наёмники</h3><span class="sub">в отряде ${pb}/${PARTY} · всего ${S.bots.length}/${HIRE}</span></div><div class="skl">${mine||'<p class="sub">Пока никого. Наймите первого бойца ниже.</p>'}</div></div>
  <div class="sec" ${(UI.tvt||'hire')==='hire'?'':'hidden'}><div class="lh"><h3>Ищут работу</h3><span class="sub">новые через <b id="tvT">${mmss(left)}</b></span></div><p class="sub">Состав меняется каждые 20 минут игры. Нажмите «Осмотреть», чтобы увидеть снаряжение и силу бойца до найма.</p><div class="skl">${S.tav.list.length?S.tav.list.map(o=>{if(!o.eq)o.eq=mercGear(o.cls,o.rank);const pr=hireCost(o);return `<div class="sk"><div class="me" style="gap:10px"><div class="mw sm">${pHead(o.look,o.cls,'y')}</div><div class="si"><div class="top"><h4>${esc(o.n)} · ${CL[o.cls].n} · ${S.lvl} ур.</h4><span class="lv">${pr} зол.</span></div><p>${o.fallen?'<b style="color:#ff8a7a">Пал в вашем отряде и вернулся в таверну.</b> ':''}${CL[o.cls].d} Звание ${o.rank}/5.</p></div></div><div class="bag" style="margin:6px 0">${Object.values(o.eq).map(it=>`<span class="cell">${tile(it)}</span>`).join('')}</div><div class="row"><button class="btn" data-a="offer" data-x="${o.id}">Осмотреть</button><button class="btn pri" data-a="hire" data-x="${o.id}" ${S.gold>=pr&&S.bots.length<HIRE?'':'disabled'}>Нанять</button></div></div>`}).join(''):'<p class="sub">Все наняты. Ждите новых.</p>'}</div></div>
@@ -2211,22 +2459,22 @@ function vTemple(){
  return strip()+`<h2 class="h">Храм предков</h2><p class="lead">Жрецы накладывают благословения на ${BUFFN} ${pl(BUFFN,FIGHT)}. Повторная покупка обновляет срок. После поражения благословения рассеиваются.</p>
  ${seg('tmt',UI.tmt||'buf',[['buf','Благословения'],['vow','Обеты']])}
  ${(UI.tmt||'buf')==='vow'?`<p class="sub">Обеты — долгие испытания. Каждый исполненный обет навсегда усиливает одно благословение, до ${VMAX} раз. Прогресс считается с момента, когда вы впервые открыли обет.</p><div class="skl">${vows}</div>`:`<div class="skl">${TB.map(b=>{const a=S.buffs.find(x=>x.id===b.id),v=buffV(b),r=vowR(b.id);return `<div class="sk"><div class="top"><h4>${b.n}${r?` <span class="sub">· обет ${r}/${VMAX}</span>`:''}</h4><span class="lv">${p} зол.</span></div><p>${PASN[b.k]||b.d} +${nf(v)}%${a?` · <b>активно, ещё ${a.left} ${pl(a.left,FIGHT)}</b>`:''}</p><button class="btn ${a?'':'pri'}" data-a="buff" data-x="${b.id}" ${S.gold>=p?'':'disabled'}>${a?'Обновить':'Получить'}</button></div>`}).join('')}</div>
- <button class="btn pri wide" data-a="buffall" ${S.gold>=p*6?'':'disabled'}>Все ${TB.length} благословений за ${p*6} золота</button>`}<button class="btn wide" data-a="go" data-x="town">В город</button>`;
+ <button class="btn pri wide" data-a="buffall" ${S.gold>=p*7?'':'disabled'}>Все ${TB.length} благословений за ${p*7} золота</button>`}<button class="btn wide" data-a="go" data-x="town">В город</button>`;
 }
 function advCard(){
- const C=CL[S.cls],a=S.adv||0,nx=a+1,lv=nx===1?35:75,nm=a<2?ADVN[S.cls][a]:null;
- const sk=SK.filter(s=>s.adv&&s.c===S.cls);
- return `<div class="card sec adv"><h3>Повышение класса</h3><div class="advr">${[[C.n,1],[ADVN[S.cls][0],35],[ADVN[S.cls][1],75]].map(([n,l],j)=>`<div class="advs ${a>=j?'ok':''}"><b>${n}</b><small>${j?l+' ур.':'начало'}</small></div>`).join('<span class="adva">→</span>')}</div>
- ${a>=2?'<p class="sub">Вы достигли вершины пути класса.</p>':S.lvl>=lv?`<p>Наставник ждёт вас на испытании. Победите его, чтобы стать <b>${nm}</b>: все характеристики +${nx===1?5:10}%, пассивная и активная способности нового класса.</p><button class="btn pri wide" data-a="advgo" data-x="${nx}">Начать испытание: ${nm}</button>`:`<p class="sub">Следующее повышение — <b>${nm}</b> — на ${lv} уровне: испытание у наставника, +${nx===1?5:10}% ко всем характеристикам и новые способности.</p>`}
- </div><div class="sec"><h3>Способности повышенных классов</h3><div class="skl">${sk.map(skCard).join('')}</div></div>`;
+ const C=CL[S.cls],a=S.adv||0,nx=a+1,lv=nx===1?35:75;
+ const opt=v=>{const nm=varName(S.cls,nx,v),sk=SK.filter(s=>s.adv===nx&&s.c===S.cls&&(s.vv||'a')===v);return `<div class="sk"><div class="top"><h4>${nm}</h4><span class="lv">${v==='a'?'путь I':'путь II'}</span></div><p>${VAR[S.cls].d[v]}</p><p class="sub">Оружие: <b>${varWt(S.cls,v).map(w=>WT[w].n).join(', ')}</b> — урон им +${nx===1?6:12}%. Другое оружие на этом пути носить нельзя.</p><div class="skl">${sk.map(skCard).join('')}</div>${S.lvl>=lv?`<button class="btn pri wide" data-a="advpick" data-x="${nx}:${v}">Испытание: ${nm}</button>`:''}</div>`};
+ const cur=a?varName(S.cls,a,myV()):C.n,have=SK.filter(s=>s.adv&&s.c===S.cls&&isUnl(s));
+ return `<div class="card sec adv"><h3>Повышение класса</h3><p>Сейчас: <b>${cur}</b>${a?` · оружие: ${myWt().map(w=>WT[w].n).join(', ')}`:''}</p>${a>=2?'<p class="sub">Вы достигли вершины пути класса.</p>':`<p class="sub">На ${lv} уровне выберите один из двух путей: у каждого своё оружие, бонус к нему и свои способности. ${S.lvl>=lv?'Наставник ждёт — победите его на испытании выбранного пути.':`Выбор откроется на ${lv} уровне.`} Награда: все характеристики +${nx===1?5:10}%.${nx===2?' На 75 уровне можно взять и другой путь — тогда сменится оружие.':''}</p><div class="skl">${opt('a')}${opt('b')}</div>`}</div>${have.length?`<div class="sec"><h3>Способности вашего пути</h3><div class="skl">${have.map(skCard).join('')}</div></div>`:''}`;
 }
 function vQuests(){
  syncBring();
  const pr=20+S.lvl*6;
- return strip()+`<h2 class="h">Доска заданий</h2>${storyCard()}<div class="skl">${S.q.map(q=>{const done=q.have>=q.n,T=QT[q.tier];return `<div class="sk" style="border-left:3px solid ${T.c}"><div class="sub"><b style="color:${T.c}">${T.n}</b> · ${nf(qPct(q.tier))}% шкалы опыта</div><div class="top"><h4>${qText(q)}</h4><span class="lv">${Math.min(q.have,q.n)}/${q.n}</span></div>${bar(Math.min(q.have,q.n),q.n,'xp',done?'Выполнено':`${Math.min(q.have,q.n)} / ${q.n}`)}<p>Награда: ${q.exp} опыта, ${q.gold} золота${q.item?', вещь для вашего класса, редкая или лучше':''}${q.tier>=2?', шанс книги способности':''}.</p>${done?`<button class="btn pri" data-a="qdone" data-x="${q.id}">Сдать задание</button>`:''}</div>`}).join('')}</div>
+ const qd=qDay();
+ return strip()+`<h2 class="h">Доска заданий</h2><p class="sub">Сегодня сдано ${Math.min(qd.n,QDAY)} из ${QDAY} заданий с полной наградой${qd.n>=QDAY?' — дальше награда втрое меньше до завтра':''}.</p>${storyCard()}<div class="skl">${S.q.map(q=>{const done=q.have>=q.n,T=QT[q.tier];return `<div class="sk" style="border-left:3px solid ${T.c}"><div class="sub"><b style="color:${T.c}">${T.n}</b> · ${nf(qPct(q.tier))}% шкалы опыта</div><div class="top"><h4>${qText(q)}</h4><span class="lv">${Math.min(q.have,q.n)}/${q.n}</span></div>${bar(Math.min(q.have,q.n),q.n,'xp',done?'Выполнено':`${Math.min(q.have,q.n)} / ${q.n}`)}<p>Награда: ${q.exp} опыта, ${q.gold} золота${q.item?', вещь для вашего класса, редкая или лучше':''}${q.tier>=2?', шанс книги способности':''}.</p>${done?`<button class="btn pri" data-a="qdone" data-x="${q.id}">Сдать задание</button>`:''}</div>`}).join('')}</div>
  <button class="btn wide" data-a="qref" ${S.gold>=pr?'':'disabled'}>Обновить невыполненные задания за ${pr} золота</button><button class="btn wide" data-a="go" data-x="town">В город</button>`;
 }
-const restCost=()=>Math.ceil(S.gold*(.05+.04*partyB().length));
+const restCost=()=>gbP(3+partyB().length);
 const forgeGold=()=>80+S.lvl*20;
 function vForge(){
  const t=UI.cf.t,s=UI.cf.s,m=rhave('mat',t),L=LOCS[t],fl=Math.min(L.r[1],S.lvl+3,49);
@@ -2253,8 +2501,8 @@ function vArena(){
  const a=S.ar;
  return strip()+`<h2 class="h">Арена славы</h2><p class="lead">Один на один с героями других классов, без наёмников, но с питомцем. Бой идёт с полным здоровьем, после него здоровье вернётся к прежнему. Чем выше рейтинг, тем сильнее соперники. Перед боем можно посмотреть профиль соперника и его снаряжение.</p>
  <div class="card sec"><div class="st"><div>Рейтинг</div><div>${a.r}</div><div>Знаки славы</div><div>${a.pts}</div><div>Победы / поражения</div><div>${a.w} / ${a.l}</div></div><button class="btn pri wide" data-a="arenago">Найти соперника</button></div>
- <div class="sec"><h3>Лавка славы</h3><p class="sub">За победу: 2–3 знака славы, 8–14 рейтинга, золото и 8% шанс на трофейную вещь. За поражение −10 рейтинга. Знаки копятся долго — главная цель лавки — усиленное снаряжение. Ещё больше знаков дают награды за рейтинг.</p><div class="skl">${ARGEAR.map(i=>`<div class="sk" style="border-left:3px solid ${RC[i.r]}"><div class="top"><h4>${i.n}</h4><span class="lv">${i.p} знаков</span></div><p>${i.d}.</p><button class="btn pri" data-a="arbuy" data-x="${i.id}" ${a.pts>=i.p?'':'disabled'}>Купить</button></div>`).join('')}${ARSHOP.map(i=>{const own=i.id==='shadow'&&S.pets.some(p=>p.type==='shadow');return `<div class="sk"><div class="top"><h4>${i.n}</h4><span class="lv">${i.p} знаков</span></div><p>${i.d}</p><button class="btn pri" data-a="arbuy" data-x="${i.id}" ${a.pts>=i.p&&!own?'':'disabled'}>${own?'Уже есть':'Купить'}</button></div>`}).join('')}</div></div>
- ${arTable()}
+ <div class="sec"><h3>Лавка славы</h3><p class="sub">За победу: 2–3 знака славы, 8–14 рейтинга, золото как за 6 обычных монстров и 8% шанс на трофейную вещь. За поражение −10 рейтинга. Знаки копятся долго — главная цель лавки — усиленное снаряжение. Ещё больше знаков дают награды за рейтинг.</p><div class="skl">${ARGEAR.map(i=>`<div class="sk" style="border-left:3px solid ${RC[i.r]}"><div class="top"><h4>${i.n}</h4><span class="lv">${i.p} знаков</span></div><p>${i.d}.</p><button class="btn pri" data-a="arbuy" data-x="${i.id}" ${a.pts>=i.p?'':'disabled'}>Купить</button></div>`).join('')}${ARSHOP.map(i=>{const own=i.id==='shadow'&&S.pets.some(p=>p.type==='shadow');return `<div class="sk"><div class="top"><h4>${i.n}</h4><span class="lv">${i.p} знаков</span></div><p>${i.d}</p><button class="btn pri" data-a="arbuy" data-x="${i.id}" ${a.pts>=i.p&&!own?'':'disabled'}>${own?'Уже есть':'Купить'}</button></div>`}).join('')}</div></div>
+ ${arWeekCard()}${arTable()}
  <button class="btn wide" data-a="go" data-x="town">В город</button>`;
 }
 function vPets(){
@@ -2279,7 +2527,7 @@ function itemModal(id){
  lines+=`<li class="sub">Вес: ${nf(iw(it))}</li>`;
  if(isBot)lines+=`<li class="s">Надето на наёмника: ${esc(f.bot.n)}</li>`;
  if(it.u)lines+=`<li class="u">★ ${UQM[it.u].d}</li>`;
- if(it.bl)lines+=blessLi(it);if(it.cu)lines+=curseLi(it);
+ if(it.bl)lines+=blessLi(it);if(it.cu)lines+=curseLi(it);lines+=duTxt(it);
  if(it.set!=null){const cnt=calc().sets[it.set]||0,Z=SETS[it.set];lines+=`<li class="s">◆ Комплект «${Z.n}» (надето ${cnt}/4)</li><li class="s ${cnt>=2?'':'off'}">2 части: ${bonusText(Z.b2)}</li><li class="s ${cnt>=4?'':'off'}">4 части: ${bonusText(Z.b4)}</li>`}
  if(!ok)lines+=`<li class="no">Не подходит вашему классу.</li>`;
  {const bf=bestFor(it),wc=whoCan(it);lines+=`<li class="s">Лучше всего подходит: ${bf.join(', ')}</li>${wc.length<Object.keys(CL).length?`<li class="sub">Может носить: ${wc.join(', ')}</li>`:''}`}
@@ -2340,9 +2588,9 @@ const H={
  atk:()=>act('atk'),sk:x=>act('sk',x),it:x=>act('it',x),run:()=>act('run'),
  stat:x=>{if(S.fp>0){S.fp--;S.al[x]++;render()}},
  learn:x=>{const s=SKM[x];if(canLearn(s)){S.sk[x]=(S.sk[x]||0)+1;S.sp-=skPts(s);render()}},
- talup:x=>{const t=TALS().find(z=>z.id===x);if(t&&canTal(t)){S.tal[x]=(S.tal[x]||0)+1;S.tp--;clampHM();render()}},
+ talup:x=>{const t=TALS().find(z=>z.id===x);if(t&&canTal(t)){S.tal[x]=(S.tal[x]||0)+1;S.tp--;syncTalSk();if(t.sk)toast(`Вершина ветки: способность «${SKM[t.sk].n}»`);clampHM();render()}},
  restal:()=>confirmM(`Сбросить древо развития за ${S.lvl*50} золота? Все очки вернутся.`,'restalo','','Сбросить'),
- restalo:()=>{const cost=S.lvl*50;if(S.gold<cost)return;S.gold-=cost;S.tp+=Object.values(S.tal).reduce((a,b)=>a+b,0);S.tal={};closeM();clampHM();render()},
+ restalo:()=>{const cost=S.lvl*50;if(S.gold<cost)return;S.gold-=cost;S.tp+=Object.values(S.tal).reduce((a,b)=>a+b,0);S.tal={};syncTalSk();closeM();clampHM();render()},
  spec:x=>confirmM(`Стать <b>${SPC[x].n}</b>? Выбор второй профессии нельзя изменить.`,'speco',x,'Да, выбрать'),
  speco:x=>{if(S.lvl>=10&&!S.spec&&CL[S.cls].sp.includes(x)){S.spec=x;closeM();toast(`Вы стали: ${SPC[x].n}`);render()}},
  resk:()=>confirmM(`Сбросить все навыки за ${S.lvl*40} золота? Очки вернутся, первый навык класса останется.`,'resko','','Сбросить'),
@@ -2366,7 +2614,7 @@ const H={
   if(x==='box'){if(S.lvl>=50)return;if(S.inv.length>=BAGMAX){toast('Сумка полна');return}S.gold-=p;const it=mkItem(S.lvl,rollR(rw(TIER[1].w,calc().x)),null,true);S.inv.push(it);render();itemModal(it.id);return}
   S.gold-=p;S.it[x]+=n;toast(`Куплено: ${s.n} ×${n}`);render()},
  buff:x=>{const p=bprice(),b=TB.find(z=>z.id===x);if(S.gold<p)return;S.gold-=p;S.buffs=S.buffs.filter(z=>z.id!==x);S.buffs.push({id:b.id,n:b.n,k:b.k,v:buffV(b),left:BUFFN});clampHM();toast(`Благословение: ${b.n}`);render()},
- buffall:()=>{const p=bprice()*6;if(S.gold<p)return;S.gold-=p;S.buffs=TB.map(b=>({id:b.id,n:b.n,k:b.k,v:buffV(b),left:BUFFN}));toast('Все благословения получены');render()},
+ buffall:()=>{const p=bprice()*7;if(S.gold<p)return;S.gold-=p;S.buffs=TB.map(b=>({id:b.id,n:b.n,k:b.k,v:buffV(b),left:BUFFN}));toast('Все благословения получены');render()},
  hire:x=>{ensureTav();const o=S.tav.list.find(z=>z.id===+x);if(!o)return;const p=hireCost(o);if(S.gold<p||S.bots.length>=HIRE)return;S.gold-=p;S.tav.list=S.tav.list.filter(z=>z!==o);for(const k in (o.eq||{}))lvlItem(o.eq[k],S.lvl);const b={id:o.id,n:o.n,cls:o.cls,rank:o.rank,hp:0,look:o.look,eq:o.eq||{},party:partyB().length<PARTY};const st=botStats(b);b.hp=st.mhp;b.mp=st.mmp;S.bots.push(b);toast(`${b.n} (${CL[b.cls].n.toLowerCase()}) присоединяется${b.party?' к отряду':''}`);if(UI.scr==='offer')go('tavern');else render()},
  merc:x=>{UI.merc=+x;closeM();go('merc')},
  rres:x=>{const [k,i]=x.split(':');resModal(k,+i)},
@@ -2442,7 +2690,7 @@ const H={
  fire:x=>{const b=S.bots.find(z=>z.id===+x);if(b)confirmM(`Уволить ${esc(b.n)}? Звание будет потеряно, а снаряжение отправится в хранилище дома.`,'fireo',x,'Уволить')},
  fireo:x=>{const b=S.bots.find(z=>z.id===+x);if(!b)return;const its=Object.values(b.eq||{}).filter(Boolean);S.store.push(...its);S.bots=S.bots.filter(z=>z!==b);closeM();if(its.length)toast(`Снаряжение ${b.n} (${its.length}) отправлено в хранилище дома`);if(UI.scr==='merc')go('tavern');else render()},
  story:()=>{const st=STORY[S.story];if(!st||!st.ok())return;const e=storyExp(),g=storyGold();S.gold+=g;if(S.story%3===2)S.it.bsc++;const u=gainExp(e);if(u){const c=calc();S.hp=c.mhp;S.mp=c.mmp}S.story++;toast(`Глава завершена: +${e} опыта, +${g} золота`);render()},
- qdone:x=>{const i=S.q.findIndex(q=>q.id===+x);if(i<0)return;const q=S.q[i];if(q.t==='bring'){syncBring();if(q.have<q.n)return;rspend('mat',q.mat,q.n)}if(q.have<q.n)return;S.gold+=q.gold;const u=gainExp(q.exp);if(u){const c=calc();S.hp=c.mhp;S.mp=c.mmp}let msg=`Задание сдано: +${q.exp} опыта, +${q.gold} золота`;if(q.item){const it=mkItem(Math.min(S.lvl,49),rollR([0,0,65,30,5]),null,true);if(addItem(it))msg+=`, ${it.n}`}const r={extra:[]};if(q.tier>=2&&rollTome(q.tier===3?.009:.005,r))msg+='. Найдена книга способности!';S.q.splice(i,1,genQ(q.tier));toast(msg);render()},
+ qdone:x=>{const i=S.q.findIndex(q=>q.id===+x);if(i<0)return;const q=S.q[i];if(q.t==='bring'){syncBring();if(q.have<q.n)return;rspend('mat',q.mat,q.n)}if(q.have<q.n)return;const qd=qDay(),fm=qd.n<QDAY?1:1/3;qd.n++;const qg=Math.round(q.gold*fm),qe=Math.round(q.exp*fm);S.gold+=qg;const u=gainExp(qe);if(u){const c=calc();S.hp=c.mhp;S.mp=c.mmp}let msg=`Задание сдано: +${qe} опыта, +${qg} золота${fm<1?' (сверх дневного лимита — награда втрое меньше)':''}`;if(q.item){const it=mkItem(Math.min(S.lvl,49),rollR([0,0,65,30,5]),null,true);if(addItem(it))msg+=`, ${it.n}`}const r={extra:[]};if(q.tier>=2&&rollTome(q.tier===3?.009:.005,r))msg+='. Найдена книга способности!';S.q.splice(i,1,genQ(q.tier));toast(msg);render()},
  qref:()=>{const p=20+S.lvl*6;if(S.gold<p)return;S.gold-=p;S.q=S.q.map(q=>q.have>=q.n?q:genQ(q.tier));render()},
  give:x=>{const [iid,bid]=x.split(':').map(Number),f=findIt(iid),b=S.bots.find(z=>z.id===bid);if(!f||f.where!=='inv'||!b)return;const it=f.it;if(!canUseFor(it,b.cls)||S.lvl<ireq(it))return;b.eq=b.eq||{};const old=b.eq[it.s];S.inv=S.inv.filter(i=>i.id!==it.id);if(old)S.inv.push(old);b.eq[it.s]=it;b.hp=Math.min(b.hp,botStats(b).mhp);toast(`${b.n} получает: ${iname(it)}`);closeM();render()},
  btake:x=>{const f=findIt(x);if(!f||f.where!=='bot')return;if(S.inv.length>=BAGMAX){toast('Сумка полна');return}delete f.bot.eq[f.it.s];S.inv.push(f.it);f.bot.hp=Math.min(f.bot.hp,botStats(f.bot).mhp);toast(`Забрано у ${f.bot.n}`);closeM();render()},
