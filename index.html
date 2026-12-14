@@ -4147,6 +4147,39 @@ function matTips(){document.querySelectorAll('#view [data-a="mat"]').forEach(b=>
 @media (prefers-reduced-motion:reduce){.ntf,.pimg svg{width:70px;height:70px}.pghost svg{width:46px;height:46px;filter:grayscale(1) brightness(.35)}.pimg img{animation:none}}
 `;const st=document.createElement('style');st.id='u23';st.textContent=css;document.head.appendChild(st)}
 
+/* ===== ОБНОВЛЕНИЕ 24: оптимизация — меньше нагрева телефона ===== */
+const PERF={mode:'eco'};try{PERF.mode=localStorage.getItem('cd_perf')||'eco'}catch(_){}
+const perfCfg=()=>PERF.mode==='hi'?{fps:60,dpr:2}:PERF.mode==='mid'?{fps:40,dpr:1.5}:{fps:30,dpr:1.25};
+stSize=function(w,h){const d=Math.min(perfCfg().dpr,window.devicePixelRatio||1);if(w===STG.cw&&h===STG.ch&&d===STG.dpr)return;STG.dpr=d;STG.cw=w;STG.ch=h;STG.cv.width=Math.round(w*d);STG.cv.height=Math.round(h*d);STG.cv.style.height=h+'px';const m=MODES[STG.mode];if(m&&m.resize)m.resize()};
+STG.vis=true;let STIO=null;
+function stWatch(){if(!STG.cv||STG._io===STG.cv||!('IntersectionObserver' in window))return;if(STIO)STIO.disconnect();STIO=new IntersectionObserver(es=>{for(const e of es)STG.vis=e.isIntersecting},{threshold:0});STIO.observe(STG.cv);STG._io=STG.cv}
+stLoop=function(t){
+ if(!STG.cv||!STG.cv.isConnected){STG.raf=0;if(STG.mode)stageLeave();return}
+ STG.raf=requestAnimationFrame(stLoop);
+ if(document.hidden)return;
+ const cfg=perfCfg(),busy=STG.mode==='battle'||(WS&&WS.hero&&WS.hero.mv);
+ const fps=STG.vis===false?4:busy?cfg.fps:Math.min(cfg.fps,PERF.mode==='hi'?60:24);
+ if(t-(STG.lastD||0)<1000/fps-1)return;STG.lastD=t;
+ const dt=Math.min(.1,(t-STG.last)/1000);STG.last=t;STG.t+=dt;
+ const m=MODES[STG.mode];if(m){const sl=STG.cv.parentNode;if(sl&&sl.clientWidth&&sl.clientWidth!==STG.cw)stSize(sl.clientWidth,STG.ch);try{m.step(dt);if(STG.vis!==false)m.draw()}catch(e){console.error(e)}}};
+{const _sm=stageMount;stageMount=function(){const r=_sm.apply(this,arguments);try{stWatch()}catch(_){}return r}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)STG.last=performance.now()});
+function perfApply(){document.documentElement.classList.toggle('eco',PERF.mode!=='hi');document.documentElement.classList.toggle('eco2',PERF.mode==='eco');if(STG.cv){STG.cw=0;const sl=STG.cv.parentNode;if(sl)stSize(sl.clientWidth||360,STG.ch||300)}}
+OH.perf=x=>{if(!['eco','mid','hi'].includes(x))return;PERF.mode=x;try{localStorage.setItem('cd_perf',x)}catch(_){}perfApply();toast({eco:'Экономия энергии: 30 кадров, без фоновых эффектов',mid:'Средний режим',hi:'Максимальное качество: 60 кадров и все эффекты'}[x]);render()};
+{const vh=VIEWS.help;VIEWS.help=()=>{const h=vh();const card=`<div class="card sec"><h3>${ic('bolt','#ffd36b',18)} Графика и батарея</h3><div class="seg" role="tablist">${[['eco','Экономия'],['mid','Средне'],['hi','Качество']].map(([v,l])=>`<button class="${PERF.mode===v?'on':''}" data-a="perf" data-x="${v}">${l}</button>`).join('')}</div><p class="sub">Если телефон греется — «Экономия»: меньше кадров, ниже чёткость сцены, без постоянных фоновых анимаций.</p></div>`;const i=h.indexOf('<details');return i<0?h+card:h.slice(0,i)+card+h.slice(i)}}
+{const css=`
+html.eco *,html.eco *::before,html.eco *::after{animation-iteration-count:1!important}
+html.eco body,html.eco body::before,html.eco body::after{animation:none!important}
+html.eco .tile.r3,html.eco .tile.r4,html.eco .tile::after,html.eco .bar>i::after,html.eco .nav button.on svg,html.eco .nav button.on img,html.eco .acts .btn .ski,html.eco .clsemb,html.eco .figart,html.eco .hero-2d-art,html.eco .btn.pri,html.eco .strip .mw,html.eco .pimg img,html.eco .wmap .clouds *,html.eco .stage::after,html.eco .stage::before,html.eco .fresh::after{animation:none!important}
+html.eco .bar>i::after,html.eco .tile::after{display:none!important}
+html.eco .wmap .here .ring{animation:hereRing 1.8s ease-out 3!important}
+html.eco *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.eco .nav,html.eco .modal>div,html.eco .strip{background-color:#0b1716f7!important}
+html.eco .bar i,html.eco .tile,html.eco .btn,html.eco .card{filter:none!important}
+html.eco2 .card,html.eco2 .sk,html.eco2 .cell .tile{box-shadow:none!important}
+`;const st=document.createElement('style');st.id='u24';st.textContent=css;document.head.appendChild(st)}
+perfApply();
+
 Object.assign(H,OH);
 S=load();
 if(S){UI.scr='town';if(S.at!=null&&S.at!=='town'&&LOCS[S.at]){S.loc=S.at;UI.scr='loc';UI.where=S.at}ensureQ();clampHM()}
