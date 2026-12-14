@@ -4074,7 +4074,7 @@ townMap=function(){return `<div class="stage" id="stg" data-m="town" data-k="t${
  if(nv)nv.querySelectorAll('button').forEach(b=>{const s=b.querySelector('span');if(s&&!b.getAttribute('aria-label'))b.setAttribute('aria-label',s.textContent.trim())})}
 /* --- меньше текста: длинные пояснения прячутся под значок «i» --- */
 function compactText(){const v=document.getElementById('view');if(!v||UI.scr==='battle'||UI.scr==='create')return;
- v.querySelectorAll('p.lead,p.sub').forEach(p=>{if(p.closest('.hlp,.racec,#modal'))return;if(p.querySelector('button,a,input,select,textarea,[data-a],.dn,.bar,img'))return;const t=p.textContent.trim().replace(/\s+/g,' ');if(t.length<64)return;
+ v.querySelectorAll('p.lead,p.sub').forEach(p=>{if(p.closest('.hlp,.racec,#modal'))return;if(p.querySelector('button,a,input,select,textarea,[data-a],.dn,.bar,img,b,strong'))return;if(/очк|свободн|осталось|нужен \d|сдано/i.test(p.textContent.slice(0,40)))return;const t=p.textContent.trim().replace(/\s+/g,' ');if(t.length<64)return;
   let h=null,s=p.previousElementSibling;while(s&&!h){if(/^H[1-4]$/.test(s.tagName))h=s;else if(s.classList&&s.classList.contains('lh'))h=s.querySelector('h2,h3,h4');const skip=s.classList&&['cchip','racel','seg','infw'].some(c=>s.classList.contains(c));if(!h&&!skip&&!/^(P|DIV)$/.test(s.tagName))break;if(!h&&!skip&&s.tagName==='DIV'&&!(s.classList&&s.classList.contains('lh')))break;s=s.previousElementSibling}
   if(!h){const par=p.parentElement;const hh=par&&par.querySelector(':scope>h3,:scope>h4,:scope>.lh h3,:scope>.top h4');if(hh&&hh.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING)h=hh}
   if(h&&h.closest('button'))h=null;
@@ -4091,6 +4091,7 @@ function matTips(){document.querySelectorAll('#view [data-a="mat"]').forEach(b=>
  (x.bots||[]).forEach(b=>{if(b.fat==null)b.fat=MERCF});if(x.pets)x.pets=x.pets.filter(p=>PETS[p.type]);if(x.pet!=null&&!(x.pets||[]).some(p=>p.id===x.pet))x.pet=null;return x}}
 
 {const css=`
+#view .bar>i,.strip .bar>i,.bar>i{position:absolute!important;display:block}
 #nav>div{grid-template-columns:repeat(8,minmax(0,1fr))!important}
 #nav button{min-height:54px!important;font-size:0!important;display:flex!important;align-items:center;justify-content:center}
 #nav button span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap}
